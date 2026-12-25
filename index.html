@@ -61,13 +61,26 @@ body.light .sheet{background:#fff;color:#07121d}
 .stats div{flex:1;background:#0d2133;border:1px solid #12304a;border-radius:16px;padding:16px}
 body.light .stats div{background:#fff}
 .stats b{font-size:22px;color:#5fd4ff;display:block}
+/* ANIMASI RANDOM */
+#randomOverlay{display:none;position:fixed;inset:0;background:rgba(2,10,18,.92);z-index:200;align-items:center;justify-content:center;padding:24px}
+#randomOverlay.open{display:flex}
+.randomBox{text-align:center;width:100%;max-width:320px}
+.randomBox .dice{font-size:54px;display:inline-block;animation:spinDice .5s linear infinite}
+@keyframes spinDice{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}
+.randomBox img{width:220px;aspect-ratio:3/4;object-fit:cover;border-radius:20px;border:3px solid #5fd4ff;margin-top:16px;box-shadow:0 0 40px rgba(95,212,255,.45)}
+.randomBox img.shake{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:translate(2px,0) rotate(1deg)}50%{transform:translate(-2px,2px) rotate(-1deg)}100%{transform:translate(2px,-2px) rotate(1deg)}}
+.randomBox img.win{animation:win .55s ease}
+@keyframes win{0%{transform:scale(.85)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+.randomBox h2{margin-top:16px;min-height:34px}
+.randomBox p{color:#7fb8d9;margin-top:6px}
 </style>
 </head>
 <body>
 <header>
   <h1>RIN<span>ZEE</span></h1>
   <div class="hbtns">
-    <button onclick="randomAnime()" title="Random">🎲</button>
+    <button onclick="randomAnime()">🎲</button>
     <button onclick="document.body.classList.toggle('light')">◐</button>
   </div>
 </header>
@@ -79,28 +92,11 @@ body.light .stats div{background:#fff}
   <div class="chips" id="chips"></div>
   <div class="grid" id="grid"></div>
 </div>
-
-<div id="page-trending" style="display:none">
-  <h2 class="sec">🔥 Trending di Rinzee</h2>
-  <div class="grid" id="gridTrend" style="margin-top:14px"></div>
-</div>
-
-<div id="page-fav" style="display:none">
-  <h2 class="sec">❤️ Favorit Lu</h2>
-  <div class="grid" id="gridFav" style="margin-top:14px"></div>
-</div>
-
+<div id="page-trending" style="display:none"><h2 class="sec">🔥 Trending di Rinzee</h2><div class="grid" id="gridTrend" style="margin-top:14px"></div></div>
+<div id="page-fav" style="display:none"><h2 class="sec">❤️ Favorit Lu</h2><div class="grid" id="gridFav" style="margin-top:14px"></div></div>
 <div id="page-profile" style="display:none">
-  <div class="profile">
-    <div class="ava">R</div>
-    <h2 style="margin-top:14px">rinzee-droid</h2>
-    <p style="color:#7fb8d9;margin-top:4px">Owner of Rinzee 🗿</p>
-    <div class="stats">
-      <div><b id="stFav">0</b><small>Favorit</small></div>
-      <div><b id="stWatch">0</b><small>Ditonton</small></div>
-      <div><b>6</b><small>Anime</small></div>
-    </div>
-  </div>
+  <div class="profile"><div class="ava">R</div><h2 style="margin-top:14px">rinzee-droid</h2><p style="color:#7fb8d9;margin-top:4px">Owner of Rinzee 🗿</p>
+  <div class="stats"><div><b id="stFav">0</b><small>Favorit</small></div><div><b id="stWatch">0</b><small>Ditonton</small></div><div><b>6</b><small>Anime</small></div></div></div>
 </div>
 
 <nav>
@@ -110,9 +106,16 @@ body.light .stats div{background:#fff}
   <button onclick="go('profile',this)">👤 Profil</button>
 </nav>
 
-<div class="modal" id="modal" onclick="if(event.target==this)this.classList.remove('open')">
-  <div class="sheet" id="sheet"></div>
+<div id="randomOverlay">
+  <div class="randomBox">
+    <div class="dice" id="diceIcon">🎲</div>
+    <br><img id="randomImg" class="shake">
+    <h2 id="randomTitle">Mengacak...</h2>
+    <p id="randomText">Takdir lagi milih buat lu 🗿</p>
+  </div>
 </div>
+
+<div class="modal" id="modal" onclick="if(event.target==this)this.classList.remove('open')"><div class="sheet" id="sheet"></div></div>
 
 <script>
 const data=[
@@ -123,31 +126,15 @@ const data=[
 {title:"Attack on Titan",genre:"Action",score:9.0,ep:89,img:"https://picsum.photos/seed/aot/600/700",desc:"Manusia lawan Titan, ternyata musuhnya manusia juga."},
 {title:"Your Name",genre:"Romance",score:8.8,ep:1,img:"https://picsum.photos/seed/kimi/600/700",desc:"Tukar tubuh, tukar waktu, nangis."}
 ];
-let genre="Semua",bannerIdx=0;
+let genre="Semua",bannerIdx=0,randomBusy=false;
 let favs=JSON.parse(localStorage.getItem('rinzeeFav')||'[]');
 let last=JSON.parse(localStorage.getItem('rinzeeLast')||'null');
 let watched=+(localStorage.getItem('rinzeeWatched')||0);
 const $=id=>document.getElementById(id);
-
-function card(a){
-  const i=data.indexOf(a);
-  return `<div class="card" onclick="openDetail(${i})">
-    <button class="fav ${favs.includes(i)?'on':''}" onclick="event.stopPropagation();toggleFav(${i})">${favs.includes(i)?'♥':'♡'}</button>
-    <img src="${a.img}"><div><b>${a.title}</b><small>★ ${a.score} • ${a.ep} Ep • ${a.genre}</small></div></div>`;
-}
-function toggleFav(i){
-  favs=favs.includes(i)?favs.filter(x=>x!==i):[...favs,i];
-  localStorage.setItem('rinzeeFav',JSON.stringify(favs));renderAll();
-}
-function renderBanner(){
-  const top=[...data].sort((a,b)=>b.score-a.score).slice(0,3);
-  const a=top[bannerIdx%3];
-  $('banner').innerHTML=`<img src="${a.img}"><div><small>🔥 TRENDING #${bannerIdx%3+1}</small><h2>${a.title}</h2><p>★ ${a.score} • ${a.genre}</p></div>
-  <div class="dots">${top.map((_,i)=>`<i class="${i==bannerIdx%3?'on':''}"></i>`).join('')}</div>`;
-  $('banner').onclick=()=>openDetail(data.indexOf(a));
-}
+function card(a){const i=data.indexOf(a);return `<div class="card" onclick="openDetail(${i})"><button class="fav ${favs.includes(i)?'on':''}" onclick="event.stopPropagation();toggleFav(${i})">${favs.includes(i)?'♥':'♡'}</button><img src="${a.img}"><div><b>${a.title}</b><small>★ ${a.score} • ${a.ep} Ep • ${a.genre}</small></div></div>`}
+function toggleFav(i){favs=favs.includes(i)?favs.filter(x=>x!==i):[...favs,i];localStorage.setItem('rinzeeFav',JSON.stringify(favs));renderAll()}
+function renderBanner(){const top=[...data].sort((a,b)=>b.score-a.score).slice(0,3);const a=top[bannerIdx%3];$('banner').innerHTML=`<img src="${a.img}"><div><small>🔥 TRENDING #${bannerIdx%3+1}</small><h2>${a.title}</h2><p>★ ${a.score} • ${a.genre}</p></div><div class="dots">${top.map((_,i)=>`<i class="${i==bannerIdx%3?'on':''}"></i>`).join('')}</div>`;$('banner').onclick=()=>openDetail(data.indexOf(a))}
 setInterval(()=>{bannerIdx++;renderBanner()},3000);
-
 function renderAll(){
   renderBanner();
   const genres=["Semua",...new Set(data.map(a=>a.genre))];
@@ -157,40 +144,49 @@ function renderAll(){
   $('grid').innerHTML=hasil.length?hasil.map(card).join(''):`<div class="empty">Kosong woi 🗿</div>`;
   $('gridTrend').innerHTML=[...data].sort((a,b)=>b.score-a.score).map(card).join('');
   $('gridFav').innerHTML=favs.length?favs.map(i=>card(data[i])).join(''):`<div class="empty">Belum ada favorit 🗿<br>Klik ♡ di anime yang lu suka</div>`;
-  if(last){
-    $('cont').style.display='block';
-    $('cont').innerHTML=`▶ <b>Lanjut Nonton</b><br>${data[last.i].title} - Episode ${last.ep}`;
-    $('cont').onclick=()=>openDetail(last.i);
+  if(last){$('cont').style.display='block';$('cont').innerHTML=`▶ <b>Lanjut Nonton</b><br>${data[last.i].title} - Episode ${last.ep}`;$('cont').onclick=()=>openDetail(last.i)}
+  $('stFav').textContent=favs.length;$('stWatch').textContent=watched;
+}
+function go(page,btn){['home','trending','fav','profile'].forEach(p=>$('page-'+p).style.display=p===page?'block':'none');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');window.scrollTo(0,0);renderAll()}
+
+/* RANDOM PAKE ANIMASI */
+function randomAnime(){
+  if(randomBusy)return;randomBusy=true;
+  const overlay=$('randomOverlay'),img=$('randomImg'),title=$('randomTitle'),text=$('randomText'),dice=$('diceIcon');
+  overlay.classList.add('open');
+  img.className='shake';dice.style.animation='spinDice .5s linear infinite';
+  text.textContent='Takdir lagi milih buat lu 🗿';
+  let count=0,delay=60;
+  const finalIndex=Math.floor(Math.random()*data.length);
+  function spin(){
+    const i=Math.floor(Math.random()*data.length);
+    img.src=data[i].img;title.textContent=data[i].title;
+    count++;delay+=14; /* makin lama makin pelan */
+    if(count<26){
+      setTimeout(spin,delay);
+    }else{
+      img.src=data[finalIndex].img;
+      title.textContent=data[finalIndex].title;
+      text.textContent='✨ Ini pilihan takdir lu!';
+      img.className='win';dice.style.animation='none';
+      if(navigator.vibrate)navigator.vibrate(120);
+      setTimeout(()=>{
+        overlay.classList.remove('open');
+        randomBusy=false;
+        openDetail(finalIndex);
+      },1100);
+    }
   }
-  $('stFav').textContent=favs.length;
-  $('stWatch').textContent=watched;
+  spin();
 }
-function go(page,btn){
-  ['home','trending','fav','profile'].forEach(p=>$('page-'+p).style.display=p===page?'block':'none');
-  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');window.scrollTo(0,0);renderAll();
-}
-function randomAnime(){openDetail(Math.floor(Math.random()*data.length))}
-function watch(i,ep){
-  last={i,ep};watched++;
-  localStorage.setItem('rinzeeLast',JSON.stringify(last));
-  localStorage.setItem('rinzeeWatched',watched);
-  alert(`Nonton ${data[i].title} Episode ${ep} 🗿`);
-  renderAll();
-}
+function watch(i,ep){last={i,ep};watched++;localStorage.setItem('rinzeeLast',JSON.stringify(last));localStorage.setItem('rinzeeWatched',watched);alert(`Nonton ${data[i].title} Episode ${ep} 🗿`);renderAll()}
 function openDetail(i){
   const a=data[i];let eps="";
   for(let e=1;e<=Math.min(a.ep,20);e++)eps+=`<button onclick="watch(${i},${e})">${e}</button>`;
-  $('sheet').innerHTML=`<img src="${a.img}"><h2 style="margin-top:14px">${a.title}</h2>
-  <p style="color:#7fb8d9;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p>
-  <p style="margin-top:10px;line-height:1.5">${a.desc}</p>
-  <button onclick="watch(${i},1)">▶ Tonton Episode 1</button>
-  <button onclick="toggleFav(${i});openDetail(${i})" style="background:#12304a;color:#bfeaff">${favs.includes(i)?'♥ Udah Favorit':'♡ Tambah Favorit'}</button>
-  <p style="margin-top:16px;font-weight:700">Pilih Episode</p><div class="eps">${eps}</div>`;
+  $('sheet').innerHTML=`<img src="${a.img}"><h2 style="margin-top:14px">${a.title}</h2><p style="color:#7fb8d9;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p><p style="margin-top:10px;line-height:1.5">${a.desc}</p><button onclick="watch(${i},1)">▶ Tonton Episode 1</button><button onclick="toggleFav(${i});openDetail(${i})" style="background:#12304a;color:#bfeaff">${favs.includes(i)?'♥ Udah Favorit':'♡ Tambah Favorit'}</button><p style="margin-top:16px;font-weight:700">Pilih Episode</p><div class="eps">${eps}</div>`;
   $('modal').classList.add('open');
 }
-$('search').oninput=renderAll;
-renderAll();
+$('search').oninput=renderAll;renderAll();
 </script>
 </body>
 </html>
