@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rinzee - Nonton Anime</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+body{background:#fff;color:#111;padding-bottom:90px}
+body.dark{background:#111;color:#fff}
+header{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;z-index:10}
+h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:1.5px;line-height:1}
+h1 span{color:#ff3b30}
+header button{width:40px;height:40px;border-radius:50%;border:0;background:#111;color:#fff;font-size:18px;cursor:pointer}
+body.dark header button{background:#fff;color:#111}
+#search{width:calc(100% - 32px);margin:0 16px;padding:13px 16px;border-radius:999px;border:1px solid #eee;background:#f6f6f6;outline:none;font-size:15px}
+body.dark #search{background:#222;color:#fff;border-color:#333}
+.chips{display:flex;gap:8px;padding:12px 16px;overflow:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:7px 14px;border-radius:999px;background:#f2f2f2;color:#111;border:0;white-space:nowrap;cursor:pointer;font-weight:600}
+body.dark .chip{background:#222;color:#fff}
+.chip.active{background:#ff3b30;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.card{border-radius:16px;overflow:hidden;background:#f5f5f5;cursor:pointer}
+body.dark .card{background:#222}
+.card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.card div{padding:10px}
+.card b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card small{opacity:.6;font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{background:#fff;color:#111;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto}
+body.dark .sheet{background:#1a1a1a;color:#fff}
+.sheet img{width:100%;border-radius:16px;aspect-ratio:16/9;object-fit:cover}
+.sheet button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#ff3b30;color:#fff;font-weight:700;cursor:pointer;font-size:15px}
+.eps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.eps button{background:#f2f2f2;color:#111;padding:10px 0;margin:0}
+body.dark .eps button{background:#222;color:#fff}
+.empty{text-align:center;padding:60px 20px;opacity:.6;grid-column:1/-1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RIN<span>ZEE</span></h1>
+  <button onclick="document.body.classList.toggle('dark')">◐</button>
+</header>
+
+<input id="search" placeholder="Cari anime di Rinzee...">
+<div class="chips" id="chips"></div>
+<div class="grid" id="grid"></div>
+
+<div class="modal" id="modal" onclick="if(event.target==this)this.classList.remove('open')">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+const data=[
+{title:"Sousou no Frieren",genre:"Fantasy",score:"9.3",ep:28,img:"https://picsum.photos/seed/frieren/400/550",desc:"Elf yang hidup 1000 tahun belajar arti kehilangan."},
+{title:"Jujutsu Kaisen",genre:"Action",score:"8.6",ep:47,img:"https://picsum.photos/seed/jjk/400/550",desc:"Yuji makan jari Sukuna, hidupnya langsung berantakan."},
+{title:"One Piece",genre:"Action",score:"8.9",ep:1100,img:"https://picsum.photos/seed/op/400/550",desc:"Luffy mau jadi Raja Bajak Laut."},
+{title:"Spy x Family",genre:"Comedy",score:"8.5",ep:37,img:"https://picsum.photos/seed/spy/400/550",desc:"Keluarga palsu isinya mata-mata, pembunuh, esper."},
+{title:"Attack on Titan",genre:"Action",score:"9.0",ep:89,img:"https://picsum.photos/seed/aot/400/550",desc:"Manusia lawan Titan, ternyata musuhnya manusia juga."},
+{title:"Your Name",genre:"Romance",score:"8.8",ep:1,img:"https://picsum.photos/seed/kimi/400/550",desc:"Tukar tubuh, tukar waktu, nangis."}
+];
+
+let genre="Semua";
+const genres=["Semua",...new Set(data.map(a=>a.genre))];
+const chips=document.getElementById('chips');
+const grid=document.getElementById('grid');
+const search=document.getElementById('search');
+const modal=document.getElementById('modal');
+const sheet=document.getElementById('sheet');
+
+chips.innerHTML=genres.map(g=>`<button class="chip" onclick="setGenre('${g}')">${g}</button>`).join('');
+
+function setGenre(g){genre=g;render()}
+
+function render(){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.textContent===genre));
+  const q=search.value.toLowerCase();
+  const hasil=data.filter(a=>(genre==="Semua"||a.genre===genre)&&a.title.toLowerCase().includes(q));
+  grid.innerHTML=hasil.length?hasil.map(a=>`
+    <div class="card" onclick="openDetail(${data.indexOf(a)})">
+      <img src="${a.img}" alt="${a.title}">
+      <div><b>${a.title}</b><small>★ ${a.score} • ${a.ep} Ep • ${a.genre}</small></div>
+    </div>`).join(''):`<div class="empty">Kosong woi 🗿<br>Anime-nya ga ketemu</div>`;
+}
+
+function openDetail(i){
+  const a=data[i];
+  let eps="";
+  for(let e=1;e<=Math.min(a.ep,20);e++){
+    eps+=`<button onclick="alert('Nonton ${a.title} Episode ${e}')">${e}</button>`;
+  }
+  sheet.innerHTML=`
+    <img src="${a.img}">
+    <h2 style="margin-top:14px">${a.title}</h2>
+    <p style="opacity:.7;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p>
+    <p style="margin-top:10px;line-height:1.5">${a.desc}</p>
+    <button onclick="alert('Nonton ${a.title} Ep 1')">▶ Tonton Episode 1</button>
+    <p style="margin-top:16px;font-weight:700">Pilih Episode</p>
+    <div class="eps">${eps}</div>`;
+  modal.classList.add('open');
+}
+
+search.oninput=render;
+render();
+</script>
+</body>
+</html>
