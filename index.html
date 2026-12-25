@@ -7,51 +7,108 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
-body{background:#07121d;color:#e6f4ff;padding-bottom:90px}
+body{background:#07121d;color:#e6f4ff;padding-bottom:100px}
 body.light{background:#eaf6ff;color:#07121d}
 header{position:sticky;top:0;background:#07121d;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;z-index:10;border-bottom:1px solid #12304a}
-body.light header{background:#eaf6ff;border-color:#c7e6f7}
-h1{font-family:'Anton',sans-serif;font-size:38px;letter-spacing:2px;line-height:1;text-transform:uppercase;color:#e6f4ff}
-body.light h1{color:#07121d}
-h1 span{color:#5fd4ff;font-size:inherit;font-family:inherit}
-header button{width:40px;height:40px;border-radius:50%;border:0;background:#5fd4ff;color:#07121d;font-size:18px;cursor:pointer;font-weight:700}
-#search{width:calc(100% - 32px);margin:14px 16px 0;padding:13px 16px;border-radius:999px;border:1px solid #12304a;background:#0d2133;color:#e6f4ff;outline:none;font-size:15px}
-#search::placeholder{color:#7fb8d9}
-body.light #search{background:#fff;color:#07121d;border-color:#c7e6f7}
+body.light header{background:#eaf6ff}
+h1{font-family:'Anton',sans-serif;font-size:38px;letter-spacing:2px;line-height:1}
+h1 span{color:#5fd4ff}
+.hbtns{display:flex;gap:8px}
+.hbtns button{width:40px;height:40px;border-radius:50%;border:0;background:#5fd4ff;color:#07121d;font-size:18px;cursor:pointer}
+.banner{margin:14px 16px 0;border-radius:20px;overflow:hidden;position:relative;height:210px;background:#0d2133;cursor:pointer}
+.banner img{width:100%;height:100%;object-fit:cover;opacity:.75}
+.banner div{position:absolute;left:16px;bottom:16px;right:16px}
+.banner small{background:#5fd4ff;color:#07121d;padding:4px 10px;border-radius:999px;font-weight:800;font-size:11px}
+.banner h2{font-size:26px;margin-top:8px;text-shadow:0 2px 10px #000}
+.dots{position:absolute;right:16px;bottom:16px;display:flex;gap:5px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#ffffff66;display:block}
+.dots i.on{background:#5fd4ff;width:20px;border-radius:999px}
+#search{width:calc(100% - 32px);margin:14px 16px 0;padding:13px 16px;border-radius:999px;border:1px solid #12304a;background:#0d2133;color:#e6f4ff;outline:none}
+body.light #search{background:#fff;color:#07121d}
+.sec{padding:18px 16px 0;font-size:18px}
+.cont{margin:10px 16px 0;background:#0d2133;border:1px solid #12304a;border-radius:16px;padding:14px;display:none;cursor:pointer}
+body.light .cont{background:#fff}
+.cont b{color:#5fd4ff}
 .chips{display:flex;gap:8px;padding:12px 16px;overflow:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{padding:7px 14px;border-radius:999px;background:#0d2133;color:#bfeaff;border:1px solid #12304a;white-space:nowrap;cursor:pointer;font-weight:600}
 body.light .chip{background:#fff;color:#07121d}
-.chip.active{background:#5fd4ff;color:#07121d;border-color:#5fd4ff}
+.chip.active{background:#5fd4ff;color:#07121d}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
-.card{border-radius:16px;overflow:hidden;background:#0d2133;cursor:pointer;border:1px solid #12304a}
-body.light .card{background:#fff;border-color:#c7e6f7}
+.card{border-radius:16px;overflow:hidden;background:#0d2133;cursor:pointer;border:1px solid #12304a;position:relative}
+body.light .card{background:#fff}
 .card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
 .card div{padding:10px}
 .card b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card small{color:#7fb8d9;font-size:12px}
-.modal{display:none;position:fixed;inset:0;background:rgba(2,10,18,.8);z-index:99;align-items:flex-end;justify-content:center}
+.fav{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(7,18,29,.75);color:#fff;font-size:17px;cursor:pointer;z-index:2}
+.fav.on{color:#5fd4ff}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#0a1c2c;border:1px solid #12304a;display:flex;gap:4px;padding:6px;border-radius:999px;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+nav button{border:0;background:transparent;color:#7fb8d9;padding:10px 14px;border-radius:999px;font-size:13px;cursor:pointer;font-weight:600}
+nav button.active{background:#5fd4ff;color:#07121d;font-weight:800}
+.modal{display:none;position:fixed;inset:0;background:rgba(2,10,18,.85);z-index:99;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
 .sheet{background:#0a1c2c;color:#e6f4ff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto;border-top:2px solid #5fd4ff}
 body.light .sheet{background:#fff;color:#07121d}
 .sheet img{width:100%;border-radius:16px;aspect-ratio:16/9;object-fit:cover}
-.sheet button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#5fd4ff;color:#07121d;font-weight:800;cursor:pointer;font-size:15px}
+.sheet>button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#5fd4ff;color:#07121d;font-weight:800;cursor:pointer}
 .eps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
-.eps button{background:#12304a;color:#bfeaff;padding:10px 0;margin:0}
-body.light .eps button{background:#eaf6ff;color:#07121d}
-.empty{text-align:center;padding:60px 20px;color:#7fb8d9;grid-column:1/-1}
+.eps button{background:#12304a;color:#bfeaff;border:0;border-radius:10px;padding:10px 0;cursor:pointer}
+.empty{text-align:center;padding:60px 20px;color:#7fb8d9;grid-column:1/-1;line-height:1.6}
+.profile{text-align:center;padding:30px 20px}
+.profile .ava{width:90px;height:90px;border-radius:50%;background:#5fd4ff;color:#07121d;font-family:Anton;font-size:38px;display:flex;align-items:center;justify-content:center;margin:0 auto}
+.stats{display:flex;gap:10px;margin-top:20px}
+.stats div{flex:1;background:#0d2133;border:1px solid #12304a;border-radius:16px;padding:16px}
+body.light .stats div{background:#fff}
+.stats b{font-size:22px;color:#5fd4ff;display:block}
 </style>
 </head>
 <body>
-
 <header>
   <h1>RIN<span>ZEE</span></h1>
-  <button onclick="document.body.classList.toggle('light')">◐</button>
+  <div class="hbtns">
+    <button onclick="randomAnime()" title="Random">🎲</button>
+    <button onclick="document.body.classList.toggle('light')">◐</button>
+  </div>
 </header>
 
-<input id="search" placeholder="Cari anime di Rinzee...">
-<div class="chips" id="chips"></div>
-<div class="grid" id="grid"></div>
+<div id="page-home">
+  <div class="banner" id="banner"></div>
+  <div class="cont" id="cont"></div>
+  <input id="search" placeholder="Cari anime di Rinzee...">
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="page-trending" style="display:none">
+  <h2 class="sec">🔥 Trending di Rinzee</h2>
+  <div class="grid" id="gridTrend" style="margin-top:14px"></div>
+</div>
+
+<div id="page-fav" style="display:none">
+  <h2 class="sec">❤️ Favorit Lu</h2>
+  <div class="grid" id="gridFav" style="margin-top:14px"></div>
+</div>
+
+<div id="page-profile" style="display:none">
+  <div class="profile">
+    <div class="ava">R</div>
+    <h2 style="margin-top:14px">rinzee-droid</h2>
+    <p style="color:#7fb8d9;margin-top:4px">Owner of Rinzee 🗿</p>
+    <div class="stats">
+      <div><b id="stFav">0</b><small>Favorit</small></div>
+      <div><b id="stWatch">0</b><small>Ditonton</small></div>
+      <div><b>6</b><small>Anime</small></div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="go('home',this)">🏠 Home</button>
+  <button onclick="go('trending',this)">🔥 Trending</button>
+  <button onclick="go('fav',this)">❤️ Favorit</button>
+  <button onclick="go('profile',this)">👤 Profil</button>
+</nav>
 
 <div class="modal" id="modal" onclick="if(event.target==this)this.classList.remove('open')">
   <div class="sheet" id="sheet"></div>
@@ -59,31 +116,81 @@ body.light .eps button{background:#eaf6ff;color:#07121d}
 
 <script>
 const data=[
-{title:"Sousou no Frieren",genre:"Fantasy",score:"9.3",ep:28,img:"https://picsum.photos/seed/frieren/400/550",desc:"Elf yang hidup 1000 tahun belajar arti kehilangan."},
-{title:"Jujutsu Kaisen",genre:"Action",score:"8.6",ep:47,img:"https://picsum.photos/seed/jjk/400/550",desc:"Yuji makan jari Sukuna, hidupnya langsung berantakan."},
-{title:"One Piece",genre:"Action",score:"8.9",ep:1100,img:"https://picsum.photos/seed/op/400/550",desc:"Luffy mau jadi Raja Bajak Laut."},
-{title:"Spy x Family",genre:"Comedy",score:"8.5",ep:37,img:"https://picsum.photos/seed/spy/400/550",desc:"Keluarga palsu isinya mata-mata, pembunuh, esper."},
-{title:"Attack on Titan",genre:"Action",score:"9.0",ep:89,img:"https://picsum.photos/seed/aot/400/550",desc:"Manusia lawan Titan, ternyata musuhnya manusia juga."},
-{title:"Your Name",genre:"Romance",score:"8.8",ep:1,img:"https://picsum.photos/seed/kimi/400/550",desc:"Tukar tubuh, tukar waktu, nangis."}
+{title:"Sousou no Frieren",genre:"Fantasy",score:9.3,ep:28,img:"https://picsum.photos/seed/frieren/600/700",desc:"Elf yang hidup 1000 tahun belajar arti kehilangan."},
+{title:"Jujutsu Kaisen",genre:"Action",score:8.6,ep:47,img:"https://picsum.photos/seed/jjk/600/700",desc:"Yuji makan jari Sukuna, hidupnya langsung berantakan."},
+{title:"One Piece",genre:"Action",score:8.9,ep:1100,img:"https://picsum.photos/seed/op/600/700",desc:"Luffy mau jadi Raja Bajak Laut."},
+{title:"Spy x Family",genre:"Comedy",score:8.5,ep:37,img:"https://picsum.photos/seed/spy/600/700",desc:"Keluarga palsu isinya mata-mata, pembunuh, esper."},
+{title:"Attack on Titan",genre:"Action",score:9.0,ep:89,img:"https://picsum.photos/seed/aot/600/700",desc:"Manusia lawan Titan, ternyata musuhnya manusia juga."},
+{title:"Your Name",genre:"Romance",score:8.8,ep:1,img:"https://picsum.photos/seed/kimi/600/700",desc:"Tukar tubuh, tukar waktu, nangis."}
 ];
-let genre="Semua";
-const genres=["Semua",...new Set(data.map(a=>a.genre))];
-const chips=document.getElementById('chips'),grid=document.getElementById('grid'),search=document.getElementById('search'),modal=document.getElementById('modal'),sheet=document.getElementById('sheet');
-chips.innerHTML=genres.map(g=>`<button class="chip" onclick="setGenre('${g}')">${g}</button>`).join('');
-function setGenre(g){genre=g;render()}
-function render(){
-  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.textContent===genre));
-  const q=search.value.toLowerCase();
+let genre="Semua",bannerIdx=0;
+let favs=JSON.parse(localStorage.getItem('rinzeeFav')||'[]');
+let last=JSON.parse(localStorage.getItem('rinzeeLast')||'null');
+let watched=+(localStorage.getItem('rinzeeWatched')||0);
+const $=id=>document.getElementById(id);
+
+function card(a){
+  const i=data.indexOf(a);
+  return `<div class="card" onclick="openDetail(${i})">
+    <button class="fav ${favs.includes(i)?'on':''}" onclick="event.stopPropagation();toggleFav(${i})">${favs.includes(i)?'♥':'♡'}</button>
+    <img src="${a.img}"><div><b>${a.title}</b><small>★ ${a.score} • ${a.ep} Ep • ${a.genre}</small></div></div>`;
+}
+function toggleFav(i){
+  favs=favs.includes(i)?favs.filter(x=>x!==i):[...favs,i];
+  localStorage.setItem('rinzeeFav',JSON.stringify(favs));renderAll();
+}
+function renderBanner(){
+  const top=[...data].sort((a,b)=>b.score-a.score).slice(0,3);
+  const a=top[bannerIdx%3];
+  $('banner').innerHTML=`<img src="${a.img}"><div><small>🔥 TRENDING #${bannerIdx%3+1}</small><h2>${a.title}</h2><p>★ ${a.score} • ${a.genre}</p></div>
+  <div class="dots">${top.map((_,i)=>`<i class="${i==bannerIdx%3?'on':''}"></i>`).join('')}</div>`;
+  $('banner').onclick=()=>openDetail(data.indexOf(a));
+}
+setInterval(()=>{bannerIdx++;renderBanner()},3000);
+
+function renderAll(){
+  renderBanner();
+  const genres=["Semua",...new Set(data.map(a=>a.genre))];
+  $('chips').innerHTML=genres.map(g=>`<button class="chip ${g===genre?'active':''}" onclick="genre='${g}';renderAll()">${g}</button>`).join('');
+  const q=$('search').value.toLowerCase();
   const hasil=data.filter(a=>(genre==="Semua"||a.genre===genre)&&a.title.toLowerCase().includes(q));
-  grid.innerHTML=hasil.length?hasil.map(a=>`<div class="card" onclick="openDetail(${data.indexOf(a)})"><img src="${a.img}"><div><b>${a.title}</b><small>★ ${a.score} • ${a.ep} Ep • ${a.genre}</small></div></div>`).join(''):`<div class="empty">Kosong woi 🗿</div>`;
+  $('grid').innerHTML=hasil.length?hasil.map(card).join(''):`<div class="empty">Kosong woi 🗿</div>`;
+  $('gridTrend').innerHTML=[...data].sort((a,b)=>b.score-a.score).map(card).join('');
+  $('gridFav').innerHTML=favs.length?favs.map(i=>card(data[i])).join(''):`<div class="empty">Belum ada favorit 🗿<br>Klik ♡ di anime yang lu suka</div>`;
+  if(last){
+    $('cont').style.display='block';
+    $('cont').innerHTML=`▶ <b>Lanjut Nonton</b><br>${data[last.i].title} - Episode ${last.ep}`;
+    $('cont').onclick=()=>openDetail(last.i);
+  }
+  $('stFav').textContent=favs.length;
+  $('stWatch').textContent=watched;
+}
+function go(page,btn){
+  ['home','trending','fav','profile'].forEach(p=>$('page-'+p).style.display=p===page?'block':'none');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');window.scrollTo(0,0);renderAll();
+}
+function randomAnime(){openDetail(Math.floor(Math.random()*data.length))}
+function watch(i,ep){
+  last={i,ep};watched++;
+  localStorage.setItem('rinzeeLast',JSON.stringify(last));
+  localStorage.setItem('rinzeeWatched',watched);
+  alert(`Nonton ${data[i].title} Episode ${ep} 🗿`);
+  renderAll();
 }
 function openDetail(i){
   const a=data[i];let eps="";
-  for(let e=1;e<=Math.min(a.ep,20);e++)eps+=`<button onclick="alert('Nonton ${a.title} Episode ${e}')">${e}</button>`;
-  sheet.innerHTML=`<img src="${a.img}"><h2 style="margin-top:14px">${a.title}</h2><p style="color:#7fb8d9;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p><p style="margin-top:10px;line-height:1.5">${a.desc}</p><button onclick="alert('Nonton ${a.title} Ep 1')">▶ Tonton Episode 1</button><p style="margin-top:16px;font-weight:700">Pilih Episode</p><div class="eps">${eps}</div>`;
-  modal.classList.add('open');
+  for(let e=1;e<=Math.min(a.ep,20);e++)eps+=`<button onclick="watch(${i},${e})">${e}</button>`;
+  $('sheet').innerHTML=`<img src="${a.img}"><h2 style="margin-top:14px">${a.title}</h2>
+  <p style="color:#7fb8d9;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p>
+  <p style="margin-top:10px;line-height:1.5">${a.desc}</p>
+  <button onclick="watch(${i},1)">▶ Tonton Episode 1</button>
+  <button onclick="toggleFav(${i});openDetail(${i})" style="background:#12304a;color:#bfeaff">${favs.includes(i)?'♥ Udah Favorit':'♡ Tambah Favorit'}</button>
+  <p style="margin-top:16px;font-weight:700">Pilih Episode</p><div class="eps">${eps}</div>`;
+  $('modal').classList.add('open');
 }
-search.oninput=render;render();
+$('search').oninput=renderAll;
+renderAll();
 </script>
 </body>
 </html>
