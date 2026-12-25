@@ -7,44 +7,46 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
-body{background:#fff;color:#111;padding-bottom:90px}
-body.dark{background:#111;color:#fff}
-header{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;z-index:10}
-h1{font-family:'Anton',sans-serif;font-size:38px;letter-spacing:2px;line-height:1;text-transform:uppercase}
-h1 span{color:#ff3b30;font-size:inherit;font-family:inherit}
-header button{width:40px;height:40px;border-radius:50%;border:0;background:#111;color:#fff;font-size:18px;cursor:pointer}
-body.dark header button{background:#fff;color:#111}
-#search{width:calc(100% - 32px);margin:0 16px;padding:13px 16px;border-radius:999px;border:1px solid #eee;background:#f6f6f6;outline:none;font-size:15px}
-body.dark #search{background:#222;color:#fff;border-color:#333}
+body{background:#07121d;color:#e6f4ff;padding-bottom:90px}
+body.light{background:#eaf6ff;color:#07121d}
+header{position:sticky;top:0;background:#07121d;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;z-index:10;border-bottom:1px solid #12304a}
+body.light header{background:#eaf6ff;border-color:#c7e6f7}
+h1{font-family:'Anton',sans-serif;font-size:38px;letter-spacing:2px;line-height:1;text-transform:uppercase;color:#e6f4ff}
+body.light h1{color:#07121d}
+h1 span{color:#5fd4ff;font-size:inherit;font-family:inherit}
+header button{width:40px;height:40px;border-radius:50%;border:0;background:#5fd4ff;color:#07121d;font-size:18px;cursor:pointer;font-weight:700}
+#search{width:calc(100% - 32px);margin:14px 16px 0;padding:13px 16px;border-radius:999px;border:1px solid #12304a;background:#0d2133;color:#e6f4ff;outline:none;font-size:15px}
+#search::placeholder{color:#7fb8d9}
+body.light #search{background:#fff;color:#07121d;border-color:#c7e6f7}
 .chips{display:flex;gap:8px;padding:12px 16px;overflow:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{padding:7px 14px;border-radius:999px;background:#f2f2f2;color:#111;border:0;white-space:nowrap;cursor:pointer;font-weight:600}
-body.dark .chip{background:#222;color:#fff}
-.chip.active{background:#ff3b30;color:#fff}
+.chip{padding:7px 14px;border-radius:999px;background:#0d2133;color:#bfeaff;border:1px solid #12304a;white-space:nowrap;cursor:pointer;font-weight:600}
+body.light .chip{background:#fff;color:#07121d}
+.chip.active{background:#5fd4ff;color:#07121d;border-color:#5fd4ff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
-.card{border-radius:16px;overflow:hidden;background:#f5f5f5;cursor:pointer}
-body.dark .card{background:#222}
+.card{border-radius:16px;overflow:hidden;background:#0d2133;cursor:pointer;border:1px solid #12304a}
+body.light .card{background:#fff;border-color:#c7e6f7}
 .card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
 .card div{padding:10px}
 .card b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card small{opacity:.6;font-size:12px}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:flex-end;justify-content:center}
+.card small{color:#7fb8d9;font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:rgba(2,10,18,.8);z-index:99;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
-.sheet{background:#fff;color:#111;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto}
-body.dark .sheet{background:#1a1a1a;color:#fff}
+.sheet{background:#0a1c2c;color:#e6f4ff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto;border-top:2px solid #5fd4ff}
+body.light .sheet{background:#fff;color:#07121d}
 .sheet img{width:100%;border-radius:16px;aspect-ratio:16/9;object-fit:cover}
-.sheet button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#ff3b30;color:#fff;font-weight:700;cursor:pointer;font-size:15px}
+.sheet button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#5fd4ff;color:#07121d;font-weight:800;cursor:pointer;font-size:15px}
 .eps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
-.eps button{background:#f2f2f2;color:#111;padding:10px 0;margin:0}
-body.dark .eps button{background:#222;color:#fff}
-.empty{text-align:center;padding:60px 20px;opacity:.6;grid-column:1/-1}
+.eps button{background:#12304a;color:#bfeaff;padding:10px 0;margin:0}
+body.light .eps button{background:#eaf6ff;color:#07121d}
+.empty{text-align:center;padding:60px 20px;color:#7fb8d9;grid-column:1/-1}
 </style>
 </head>
 <body>
 
 <header>
   <h1>RIN<span>ZEE</span></h1>
-  <button onclick="document.body.classList.toggle('dark')">◐</button>
+  <button onclick="document.body.classList.toggle('light')">◐</button>
 </header>
 
 <input id="search" placeholder="Cari anime di Rinzee...">
@@ -78,7 +80,7 @@ function render(){
 function openDetail(i){
   const a=data[i];let eps="";
   for(let e=1;e<=Math.min(a.ep,20);e++)eps+=`<button onclick="alert('Nonton ${a.title} Episode ${e}')">${e}</button>`;
-  sheet.innerHTML=`<img src="${a.img}"><h2 style="margin-top:14px">${a.title}</h2><p style="opacity:.7;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p><p style="margin-top:10px;line-height:1.5">${a.desc}</p><button onclick="alert('Nonton ${a.title} Ep 1')">▶ Tonton Episode 1</button><p style="margin-top:16px;font-weight:700">Pilih Episode</p><div class="eps">${eps}</div>`;
+  sheet.innerHTML=`<img src="${a.img}"><h2 style="margin-top:14px">${a.title}</h2><p style="color:#7fb8d9;margin-top:6px">★ ${a.score} • ${a.ep} Episode • ${a.genre}</p><p style="margin-top:10px;line-height:1.5">${a.desc}</p><button onclick="alert('Nonton ${a.title} Ep 1')">▶ Tonton Episode 1</button><p style="margin-top:16px;font-weight:700">Pilih Episode</p><div class="eps">${eps}</div>`;
   modal.classList.add('open');
 }
 search.oninput=render;render();
