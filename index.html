@@ -179,7 +179,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 let videos=[],musics=[],photos=[],nowPlaying=-1;
 let userName=localStorage.getItem("rinzeeUser")||"";
 let mode="video";
-let suaraNyala=false;
+let suaraNyala=true;
 const $=id=>document.getElementById(id);
 const audio=$("audio");
 const boleh=(file,list)=>list.some(ext=>file.name.toLowerCase().endsWith(ext));
@@ -223,6 +223,15 @@ function kirimChat(){
 }
 bubble("Halo wak 🗿 Selamat datang di Rinzee Chat!","them");
 bubble("Ketik apa aja, gue bales. Coba tanya soal lagu, shorts, atau foto 💜","them");
+
+function nyalainSuara(){
+  suaraNyala=true;
+  document.querySelectorAll(".short .mainvid").forEach(v=>{
+    if(!v.paused){v.muted=false;v.play().catch(()=>{})}
+  });
+}
+document.addEventListener("pointerdown",nyalainSuara);
+document.addEventListener("keydown",nyalainSuara);
 function stopShorts(){document.querySelectorAll(".short video").forEach(v=>v.pause())}
 function setMode(m){
   mode=m;
@@ -253,7 +262,7 @@ $("fileVideo").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   if(!boleh(f,[".mp4"])){tolak(f,"Shorts di Rinzee khusus MP4 doang.");e.target.value="";return}
   const judul=prompt("Caption shorts-nya apa?",f.name.replace(/\.mp4$/i,""))||f.name;
-  videos.unshift({title:judul,url:URL.createObjectURL(f),views:Math.floor(Math.random()*9000)+120,likes:Math.floor(Math.random()*800)+5,liked:false,comments:Math.floor(Math.random()*90)});
+  suaraNyala=true;videos.unshift({title:judul,url:URL.createObjectURL(f),views:Math.floor(Math.random()*9000)+120,likes:Math.floor(Math.random()*800)+5,liked:false,comments:Math.floor(Math.random()*90)});
   e.target.value="";keHome("video");
   $("listVideo").scrollTop=0;
 };
