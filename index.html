@@ -438,34 +438,55 @@ function go(page,btn){
   renderAll();
 }
 
-let toolMode="hd";
-function pilihTool(m){toolMode=m;$("fileTool").click()}
+let toolMode="hd",toolBusy=false;
+function pilihTool(m){if(toolBusy)return;toolMode=m;$("fileTool").click()}
+async function kecilin(f,max){
+  const bmp=await createImageBitmap(f);
+  const skala=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");
+  c.width=Math.round(bmp.width*skala);c.height=Math.round(bmp.height*skala);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return c;
+}
 $("fileTool").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
+  const f=e.target.files[0];if(!f||toolBusy)return;
+  toolBusy=true;
   const status=$("toolStatus"),prev=$("toolPreview"),dl=$("toolDownload");
-  dl.style.display="none";prev.style.display="block";prev.src=URL.createObjectURL(f);
+  dl.style.display="none";
   try{
     let blob;
     if(toolMode==="hd"){
-      status.textContent="Lagi di-HD-in... ✨";
-      const bmp=await createImageBitmap(f);
-      const c=document.createElement("canvas");c.width=bmp.width*2;c.height=bmp.height*2;
-      const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
-      x.filter="contrast(1.06) saturate(1.08) brightness(1.02)";
-      x.drawImage(bmp,0,0,c.width,c.height);
-      blob=await new Promise(r=>c.toBlob(r,"image/png"));
-      dl.download="rinzee-hd.png";
+      status.textContent="Lagi di-HD-in, bentar... ✨";
+      await new Promise(r=>setTimeout(r,50));
+      const kecil=await kecilin(f,960);
+      const c=document.createElement("canvas");
+      c.width=Math.min(kecil.width*2,1920);
+      c.height=Math.round(kecil.height*c.width/kecil.width);
+      const x=c.getContext("2d");
+      x.imageSmoothingEnabled=true;x.imageSmoothingQuality="medium";
+      x.filter="contrast(1.06) saturate(1.08)";
+      x.drawImage(kecil,0,0,c.width,c.height);
+      blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.92));
+      dl.download="rinzee-hd.jpg";
     }else{
-      status.textContent="Lagi hapus background... pertama kali download model dulu, bisa 1-2 menit 🗿";
+      status.textContent="Siapin foto kecil dulu biar ringan... ✂️";
+      const kecil=await kecilin(f,768);
+      const fileKecil=await new Promise(r=>kecil.toBlob(r,"image/png"));
+      status.textContent="Hapus background... pertama kali agak lama 🗿";
       const mod=await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
-      blob=await mod.removeBackground(f,{progress:(k,cur,tot)=>{status.textContent="Hapus background... "+Math.round(cur/tot*100)+"%"}});
+      blob=await mod.removeBackground(fileKecil,{
+        model:"small",
+        output:{format:"image/png",quality:0.8},
+        progress:(k,cur,tot)=>{if(tot)status.textContent="Hapus background... "+Math.round(cur/tot*100)+"%"}
+      });
       dl.download="rinzee-nobg.png";
     }
     const url=URL.createObjectURL(blob);
-    prev.src=url;dl.href=url;dl.style.display="block";
+    prev.style.display="block";prev.src=url;
+    dl.href=url;dl.style.display="block";
     status.textContent="Beresss 💜 Tinggal download";
-  }catch(err){status.textContent="Gagal wak 😭 Coba foto lain / cek internet. "+err.message}
-  e.target.value="";
+  }catch(err){status.textContent="Gagal wak 😭 "+err.message}
+  toolBusy=false;e.target.value="";
 };
 $("search").oninput=renderAll;renderAll();
 </script></body></html>
