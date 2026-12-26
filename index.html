@@ -357,20 +357,17 @@ function openShort(i){
 }
 function hapusVideo(i){URL.revokeObjectURL(videos[i].url);videos.splice(i,1);renderAll()}
 function songCard(m,i){const main=nowPlaying===i;return `<article class="song ${main?'playing':''}" onclick="playSong(${i})"><div class="cover" style="background:${m.bg}">${main&&!audio.paused?"🎶":m.icon}</div><div class="info"><b>${m.title}</b><small>${m.artist}${m.dur?" • "+m.dur:""}</small></div>${main?`<span class="eq">${audio.paused?"▶":"▮▮"}</span>`:""}<button class="del" onclick="event.stopPropagation();hapusMusik(${i})">🗑</button></article>`}
-function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><img src="${p.url}"><span class="likeBadge">${p.liked?"❤":"🤍"} ${p.likes}</span></article>`}
+function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><img src="${p.url}"></article>`}
 function openFoto(i){
   const p=photos[i];
   $("sheet").innerHTML=`<div class="post">
     <div class="head"><div class="ava2">${(userName||"R")[0].toUpperCase()}</div><div><b>${userName||"rinzee-droid"}</b><small>Rinzee • baru saja</small></div></div>
-    <img src="${p.url}" ondblclick="likeFoto(${i},true)">
+    <img src="${p.url}">
     <div class="acts">
-      <button class="${p.liked?'liked':''}" onclick="likeFoto(${i})">${p.liked?"❤":"🤍"}</button>
-      <button onclick="alert('Komentar belum ada 🗿')">💬</button>
-      <button onclick="alert('Link disalin (boongan) 🗿')">↗</button>
       <span style="flex:1"></span>
       <button onclick="hapusFoto(${i})">🗑</button>
     </div>
-    <div class="cap"><b>${p.likes} suka</b><br><b>${userName||"rinzee-droid"}</b> ${p.caption}<br><small>Ketuk dua kali fotonya buat like</small></div>
+    <div class="cap"><b>${userName||"rinzee-droid"}</b> ${p.caption}</div>
   </div>`;
   $("modal").classList.add("open");
 }
@@ -413,7 +410,7 @@ function renderAll(){
   const fotos=photos.map((p,i)=>({p,i})).filter(x=>x.p.caption.toLowerCase().includes(q));
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
   const fav=videos.map((v,i)=>({v,i})).filter(x=>x.v.liked);
-  $("listFav").innerHTML=fav.length?fav.map(x=>`<article class="foto" onclick="openShort(${x.i})"><video src="${x.v.url}" muted preload="metadata"></video><span class="likeBadge">❤ ${fmtViews(x.v.likes)}</span></article>`).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada favorit ❤<br><br>Tekan 🤍 di shorts yang lu suka</div>`;
+  $("listFav").innerHTML=fav.length?fav.map(x=>`<article class="foto" onclick="openShort(${x.i})"><video src="${x.v.url}" muted preload="metadata"></video></article>`).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada favorit ❤<br><br>Tekan 🤍 di shorts yang lu suka</div>`;
   $("namaProfil").textContent=userName||"rinzee-droid";
   $("avaProfil").textContent=(userName||"R")[0].toUpperCase();
   $("stVideo").textContent=videos.length;
