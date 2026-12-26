@@ -116,6 +116,12 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 .btn small{display:block;font-weight:600;color:#e9d5ff;font-size:12px;margin-top:3px}
 .profile{text-align:center;padding:34px 20px}.ava{width:90px;height:90px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c3aed,#c084fc);font-family:Anton;font-size:38px}
 .stats{display:flex;gap:10px;margin-top:22px}.stats div{flex:1;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.stats b{display:block;font-size:22px;color:var(--violet)}
+
+.toolWrap{padding:16px;display:flex;flex-direction:column;gap:14px}
+.toolCard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;text-align:center}
+.toolCard .ico{font-size:42px}.toolCard h3{margin-top:8px}.toolCard p{color:var(--muted);font-size:14px;line-height:1.5;margin-top:6px}
+#toolPreview{width:100%;max-height:46vh;object-fit:contain;border-radius:16px;margin-top:14px;display:none;background:repeating-conic-gradient(#24104a 0 25%,#120826 0 50%) 0 0/22px 22px}
+#toolStatus{color:var(--violet);font-size:14px;margin-top:10px;min-height:20px}
 </style></head><body>
 
 <div id="login">
@@ -141,7 +147,16 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 <div id="modeMusik" style="display:none"><div id="listMusik"></div></div>
 <div id="modeFoto" style="display:none"><div id="gridFoto"></div></div>
 </section>
-<section id="page-fav" style="display:none"><h2 class="sec">❤ Favorit Lu</h2><div id="listFav" style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:16px 0 0"></div></section>
+<section id="page-fav" style="display:none"><h2 class="sec">🪄 Tools Foto</h2>
+<div class="toolWrap">
+<div class="toolCard"><div class="ico">✂️</div><h3>Remove Background</h3><p>Hapus latar foto jadi transparan. Proses pertama agak lama, sabar ya 🗿</p><button class="btn" onclick="pilihTool('removebg')">📸 Pilih Foto</button></div>
+<div class="toolCard"><div class="ico">✨</div><h3>HD-in Foto</h3><p>Foto burik jadi 2x lebih gede dan lebih tajam.</p><button class="btn" onclick="pilihTool('hd')">📸 Pilih Foto</button></div>
+<img id="toolPreview" alt="">
+<p id="toolStatus"></p>
+<a id="toolDownload" class="btn" style="display:none;text-decoration:none;text-align:center" download="rinzee-hasil.png">⬇ Download Hasil</a>
+</div>
+<input type="file" id="fileTool" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+</section>
 <section id="page-chat" style="display:none">
   <div class="chatHead"><div class="ava2">R</div><div><b>Rinzee Bot 🗿</b><small>● online</small></div></div>
   <div id="chatBox"></div>
@@ -169,7 +184,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 <input type="file" id="fileFoto" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
 <nav>
 <button class="active" onclick="go('home',this)"><span>🏠</span>Home</button>
-<button onclick="go('fav',this)"><span>❤</span>Fav</button>
+<button onclick="go('fav',this)"><span>🪄</span>Tools</button>
 <button id="uploadBtn" onclick="pilihUpload()">+</button>
 <button onclick="go('chat',this)"><span>💬</span>Chat</button>
 <button onclick="go('profile',this)"><span>👤</span>Profil</button>
@@ -409,9 +424,7 @@ function renderAll(){
   $("listMusik").innerHTML=songs.length?songs.map(x=>songCard(x.m,x.i)).join(""):`<div class="empty">Belum ada musik 🎵<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎵 Musik (MP3/WAV/OGG/M4A)</div>`;
   const fotos=photos.map((p,i)=>({p,i})).filter(x=>x.p.caption.toLowerCase().includes(q));
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
-  const fav=videos.map((v,i)=>({v,i})).filter(x=>x.v.liked);
-  $("listFav").innerHTML=fav.length?fav.map(x=>`<article class="foto" onclick="openShort(${x.i})"><video src="${x.v.url}" muted preload="metadata"></video></article>`).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada favorit ❤<br><br>Tekan 🤍 di shorts yang lu suka</div>`;
-  $("namaProfil").textContent=userName||"rinzee-droid";
+    $("namaProfil").textContent=userName||"rinzee-droid";
   $("avaProfil").textContent=(userName||"R")[0].toUpperCase();
   $("stVideo").textContent=videos.length;
   $("stMusik").textContent=musics.length;
@@ -424,5 +437,35 @@ function go(page,btn){
   if(page!=="home")stopShorts();
   renderAll();
 }
+
+let toolMode="hd";
+function pilihTool(m){toolMode=m;$("fileTool").click()}
+$("fileTool").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const status=$("toolStatus"),prev=$("toolPreview"),dl=$("toolDownload");
+  dl.style.display="none";prev.style.display="block";prev.src=URL.createObjectURL(f);
+  try{
+    let blob;
+    if(toolMode==="hd"){
+      status.textContent="Lagi di-HD-in... ✨";
+      const bmp=await createImageBitmap(f);
+      const c=document.createElement("canvas");c.width=bmp.width*2;c.height=bmp.height*2;
+      const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+      x.filter="contrast(1.06) saturate(1.08) brightness(1.02)";
+      x.drawImage(bmp,0,0,c.width,c.height);
+      blob=await new Promise(r=>c.toBlob(r,"image/png"));
+      dl.download="rinzee-hd.png";
+    }else{
+      status.textContent="Lagi hapus background... pertama kali download model dulu, bisa 1-2 menit 🗿";
+      const mod=await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
+      blob=await mod.removeBackground(f,{progress:(k,cur,tot)=>{status.textContent="Hapus background... "+Math.round(cur/tot*100)+"%"}});
+      dl.download="rinzee-nobg.png";
+    }
+    const url=URL.createObjectURL(blob);
+    prev.src=url;dl.href=url;dl.style.display="block";
+    status.textContent="Beresss 💜 Tinggal download";
+  }catch(err){status.textContent="Gagal wak 😭 Coba foto lain / cek internet. "+err.message}
+  e.target.value="";
+};
 $("search").oninput=renderAll;renderAll();
 </script></body></html>
