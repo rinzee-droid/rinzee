@@ -474,7 +474,8 @@ function renderAll(){
   const fotos=photos.map((p,i)=>({p,i})).filter(x=>x.p.caption.toLowerCase().includes(q));
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
   $("namaProfil").textContent=userName||"rinzee-droid";
-  $("avaProfil").textContent=(userName||"R")[0].toUpperCase();
+  const fotoGoogle=localStorage.getItem("rinzeePhoto");
+$("avaProfil").innerHTML=fotoGoogle?`<img src="${fotoGoogle}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:(userName||"R")[0].toUpperCase();
   $("stVideo").textContent=videos.length;$("stMusik").textContent=musics.length;$("stFoto").textContent=photos.length;
 }
 function go(page,btn){
@@ -716,6 +717,7 @@ import { signInWithPopup } from "https://www.gstatic.com/firebasejs/11.0.2/fireb
 window.loginGoogle = async () => {
   try {
     const hasil = await signInWithPopup(auth, googleProvider);
+    localStorage.setItem("rinzeePhoto",hasil.user.photoURL||"");
     loginAs(hasil.user.displayName || hasil.user.email);
   } catch (e) {
     alert("Login gagal: " + e.code);
