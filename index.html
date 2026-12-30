@@ -737,10 +737,9 @@ window.progresUpload=(persen,teks)=>{
 };
 </script>
 <script type="module">
-import { auth, googleProvider, db, storage } from "./firebase.js?v=3";
+import { auth, googleProvider, db } from "./firebase.js?v=3";
 import { signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 
 window.loginGoogle = async () => {
   try {
@@ -758,23 +757,36 @@ window.uploadShorts = async (file, judul) => {
     alert("Upload harus login Google dulu wak 🗿\nMode Tester gak bisa upload beneran.\n\nKeluar dulu di Profil, terus masuk pake Google.");
     return false;
   }
-  const path = "shorts/" + auth.currentUser.uid + "_" + Date.now() + ".mp4";
-  const tugas = uploadBytesResumable(ref(storage, path), file);
   window.progresUpload(0, "Mengupload... 0%");
   try {
-    await new Promise((selesai, gagal) => {
-      tugas.on("state_changed",
-        s => {
-          const p = Math.round(s.bytesTransferred / s.totalBytes * 100);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", "rinzee");
+
+    const data = await new Promise((selesai, gagal) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "https://api.cloudinary.com/v1_1/wnbpkup0/video/upload");
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const p = Math.round(e.loaded / e.total * 100);
           window.progresUpload(p, "Mengupload... " + p + "%");
-        },
-        gagal, selesai);
+        }
+      };
+      xhr.onload = () => {
+        try {
+          const hasil = JSON.parse(xhr.responseText);
+          if (xhr.status >= 200 && xhr.status < 300) selesai(hasil);
+          else gagal(new Error(hasil.error?.message || "Upload gagal"));
+        } catch { gagal(new Error("Upload gagal")); }
+      };
+      xhr.onerror = () => gagal(new Error("Koneksi gagal"));
+      xhr.send(formData);
     });
-    const url = await getDownloadURL(tugas.snapshot.ref);
+
     await addDoc(collection(db, "shorts"), {
       title: judul,
-      url: url,
-      path: path,
+      url: data.secure_url,
+      path: data.public_id,
       owner: window.namaUser(),
       uid: auth.currentUser.uid,
       views: 0, likes: 0, comments: 0,
@@ -786,7 +798,7 @@ window.uploadShorts = async (file, judul) => {
     return true;
   } catch (e) {
     window.progresUpload(null);
-    alert("Upload gagal: " + e.code + "\n\nKalo kodenya storage/unauthorized, rules Storage lu belum diganti.\nKalo permission-denied, rules Firestore lu yang belum.");
+    alert("Upload gagal: " + e.message + "\n\nKalo tulisannya permission-denied, rules Firestore lu yang belum diganti.");
     return false;
   }
 };
@@ -799,7 +811,6 @@ window.hapusShorts = async (v) => {
   if (!confirm("Hapus shorts ini beneran?")) return;
   try {
     await deleteDoc(doc(db, "shorts", v.id));
-    if (v.path) await deleteObject(ref(storage, v.path)).catch(()=>{});
   } catch (e) {
     alert("Gagal hapus: " + e.code);
   }
