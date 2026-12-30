@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><body style="background:#111;color:#fff;font-family:sans-serif;padding:20px">
+<h2 id="t">Loading...</h2>
+<script type="module">
+try {
+  const fb = await import("./firebase.js");
+  document.getElementById("t").textContent =
+    "firebase.js OK. Isinya: " + Object.keys(fb).join(", ");
+  const st = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js");
+  document.getElementById("t").textContent += " | storage OK";
+  const fs = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js");
+  document.getElementById("t").textContent += " | firestore OK";
+} catch (e) {
+  document.getElementById("t").textContent = "ERROR: " + e.message;
+}
+</script>
+</body></html>
