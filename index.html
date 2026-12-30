@@ -737,7 +737,7 @@ window.progresUpload=(persen,teks)=>{
 };
 </script>
 <script type="module">
-import { auth, googleProvider, db, storage } from "./firebase.js";
+import { auth, googleProvider, db, storage } from "./firebase.js?v=3";
 import { signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
