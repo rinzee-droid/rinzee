@@ -99,7 +99,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 .btn{width:100%;padding:16px;margin-top:12px;border:0;border-radius:16px;background:var(--purple);color:#fff;font-weight:800;font-size:16px}
 .btn.ghost{background:#24104a;color:#e9d5ff}
 .btn small{display:block;font-weight:600;color:#e9d5ff;font-size:12px;margin-top:3px}
-.profile{text-align:center;padding:34px 20px}.ava{width:90px;height:90px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c3aed,#c084fc);font-family:Anton;font-size:38px}
+.profile{text-align:center;padding:34px 20px}.ava{width:90px;height:90px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c3aed,#c084fc);font-family:Anton;font-size:38px;overflow:hidden}
 .stats{display:flex;gap:10px;margin-top:22px}.stats div{flex:1;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.stats b{display:block;font-size:22px;color:var(--violet)}
 .hidden{display:none!important}
 .subTabs{display:flex;gap:6px;margin:14px 16px 0;padding:6px;border-radius:999px;background:#120826;border:1px solid var(--line);max-width:528px;position:sticky;top:8px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.6)}
@@ -178,6 +178,11 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 .progCard .atas{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:8px}
 .progBar{height:10px;border-radius:99px;background:#24104a;overflow:hidden}
 .progBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#c084fc);transition:width .4s}
+#uploadBar{position:fixed;left:12px;right:12px;bottom:108px;z-index:60;display:none;padding:14px 16px;border-radius:18px;background:rgba(30,11,61,.97);border:1px solid rgba(192,132,252,.6)}
+#uploadBar.show{display:block}
+#uploadBar b{font-size:14px}
+#uploadTrack{height:8px;border-radius:99px;background:#24104a;overflow:hidden;margin-top:8px}
+#uploadFill{height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#facc15);transition:width .2s}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -186,7 +191,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
   <button class="googleBtn" onclick="loginGoogle()"><span class="gLogo">G</span> Lanjut dengan Google</button>
   <div class="atau">atau</div>
   <button class="testerBtn" onclick="loginAs('rinzee-droid')">↪ Masuk sebagai Tester</button>
-  <p class="loginFoot">Dengan masuk, kamu menyetujui ketentuan layanan Rinzee.<br>Kami tidak mengunggah atau menyebarkan konten media.<br><br>v5.2.0</p>
+  <p class="loginFoot">Dengan masuk, kamu menyetujui ketentuan layanan Rinzee.<br>Kami tidak mengunggah atau menyebarkan konten media.<br><br>v5.3.0</p>
 </div>
 <header><h1>RIN<span>ZEE</span></h1></header>
 <main>
@@ -255,6 +260,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
     <button id="winClose" onclick="tutupWin()">TUTUP</button>
   </div>
 </div>
+<div id="uploadBar"><b id="uploadTxt">Mengupload... 0%</b><div id="uploadTrack"><div id="uploadFill"></div></div></div>
 <div id="mini">
   <div class="cover" id="miniCover">🎵</div>
   <div class="info"><b id="miniTitle">-</b><small id="miniArtist">-</small></div>
@@ -284,17 +290,18 @@ const $=id=>document.getElementById(id);
 const audio=$("audio");
 const boleh=(file,list)=>list.some(ext=>file.name.toLowerCase().endsWith(ext));
 function tolak(file,aturan){alert("Ditolak 🗿\n\n"+aturan+"\nFile lu: "+file.name)}
-function loginGoogle(){const nama=prompt("Masuk dengan Google\n\nNama akun lu apa?","rinzee-droid");if(nama)loginAs(nama.trim())}
+function loginGoogle(){alert("Firebase lagi loading, tunggu bentar 🗿")}
 function loginAs(nama){userName=nama||"rinzee-droid";localStorage.setItem("rinzeeUser",userName);$("login").classList.add("hide");renderAll()}
-function logout(){localStorage.removeItem("rinzeeUser");userName="";$("login").classList.remove("hide")}
+function logout(){localStorage.removeItem("rinzeeUser");localStorage.removeItem("rinzeePhoto");userName="";if(window.logoutGoogle)window.logoutGoogle();$("login").classList.remove("hide")}
 if(userName)$("login").classList.add("hide");
 const fmtViews=n=>n>=1000?(n/1000).toFixed(1).replace(".0","")+" rb":n;
 const fmtDur=s=>{if(!s||!isFinite(s))return"0:00";s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const jam=()=>new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+const esc=s=>String(s||"").replace(/</g,"&lt;");
 function bubble(text,siapa){
   const d=document.createElement("div");
   d.className="bubble "+siapa;
-  d.innerHTML=text.replace(/</g,"&lt;")+`<small>${jam()}${siapa==="me"?" ✓✓":""}</small>`;
+  d.innerHTML=esc(text)+`<small>${jam()}${siapa==="me"?" ✓✓":""}</small>`;
   $("chatBox").appendChild(d);
   const page=$("page-chat");page.scrollTop=page.scrollHeight;
   return d;
@@ -315,7 +322,7 @@ function kirimChat(){
       else if(low.includes("spin"))jawab="Spin ada di menu 🎰 Spin di bawah. Sekali spin 100 koin, incer yang Legendary ya";
       else if(low.includes("koin"))jawab="Koin bisa diklaim tiap hari +500 di menu Spin 🪙";
       else if(low.includes("lagu")||low.includes("musik"))jawab="Musiknya ada di tab 🎵 Musik, upload MP3/WAV/OGG/M4A ya";
-      else if(low.includes("video")||low.includes("short"))jawab="Shorts ada di tab 🎬 Shorts, swipe ke atas buat ganti video";
+      else if(low.includes("video")||low.includes("short"))jawab="Shorts ada di tab 🎬 Shorts, swipe ke atas buat ganti video. Sekarang upload-nya kesimpen beneran, orang lain bisa lihat juga";
       else if(low.includes("foto"))jawab="Foto ada di tab 📸 Foto, JPG sama PNG doang yang boleh";
       else if(low.includes("siapa"))jawab="Gue Rinzee Bot, penjaga aplikasi ini 🗿";
       else jawab=balasan[Math.floor(Math.random()*balasan.length)];
@@ -343,7 +350,7 @@ function setMode(m){
 }
 function pilihUpload(){
   $("sheet").innerHTML=`<h2>Mau upload apa?</h2>
-  <button class="btn" onclick="closeModal();document.getElementById('fileVideo').click()">🎬 Shorts<small>Khusus MP4, semua ukuran</small></button>
+  <button class="btn" onclick="closeModal();document.getElementById('fileVideo').click()">🎬 Shorts<small>Khusus MP4, kesimpen online, orang lain bisa lihat</small></button>
   <button class="btn ghost" onclick="closeModal();document.getElementById('fileMusik').click()">🎵 Musik<small>MP3 • WAV • OGG • M4A</small></button>
   <button class="btn ghost" onclick="closeModal();document.getElementById('fileFoto').click()">📸 Foto<small>Khusus JPG • PNG</small></button>`;
   $("modal").classList.add("open");
@@ -354,12 +361,15 @@ function keHome(m){
   ["home","fav","chat","profile"].forEach(p=>$("page-"+p).style.display=p==="home"?"block":"none");
   setMode(m);
 }
-$("fileVideo").onchange=e=>{
+$("fileVideo").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   if(!boleh(f,[".mp4"])){tolak(f,"Shorts di Rinzee khusus MP4 doang.");e.target.value="";return}
   const judul=prompt("Caption shorts-nya apa?",f.name.replace(/\.mp4$/i,""))||f.name;
-  suaraNyala=true;videos.unshift({title:judul,url:URL.createObjectURL(f),views:Math.floor(Math.random()*9000)+120,likes:Math.floor(Math.random()*800)+5,liked:false,comments:Math.floor(Math.random()*90)});
-  e.target.value="";keHome("video");$("listVideo").scrollTop=0;
+  e.target.value="";
+  if(!window.uploadShorts){alert("Firebase belum siap, tunggu bentar terus coba lagi 🗿");return}
+  suaraNyala=true;
+  const ok=await window.uploadShorts(f,judul);
+  if(ok){keHome("video");$("listVideo").scrollTop=0}
 };
 const covers=[["🎵","linear-gradient(135deg,#7c3aed,#db2777)"],["🎧","linear-gradient(135deg,#2563eb,#7c3aed)"],["🌙","linear-gradient(135deg,#312e81,#a855f7)"],["🔥","linear-gradient(135deg,#dc2626,#f59e0b)"],["💜","linear-gradient(135deg,#a855f7,#ec4899)"],["⭐","linear-gradient(135deg,#0ea5e9,#6366f1)"]];
 $("fileMusik").onchange=e=>{
@@ -383,17 +393,18 @@ $("fileFoto").onchange=e=>{
   e.target.value="";keHome("foto");
 };
 function shortCard(v,i){
+  const pemilik=v.owner||userName||"rinzee-droid";
   return `<article class="short" id="short-${i}">
     <video class="bgvid" src="${v.url}" loop muted playsinline preload="metadata"></video>
     <video class="mainvid" src="${v.url}" loop playsinline preload="metadata" onclick="toggleShort(this)"></video>
     <div class="grad"></div><div class="pausedIcon">▶</div>
     <div class="meta">
-      <div class="who"><div class="ava2">${(userName||"R")[0].toUpperCase()}</div><b>@${userName||"rinzee-droid"}</b></div>
-      <h3>${v.title}</h3><small>🎵 suara asli • ${fmtViews(v.views)} x ditonton</small>
+      <div class="who"><div class="ava2">${esc(pemilik[0]||"R").toUpperCase()}</div><b>@${esc(pemilik)}</b></div>
+      <h3>${esc(v.title)}</h3><small>🎵 suara asli • ${fmtViews(v.views||0)} x ditonton</small>
     </div>
     <div class="side">
-      <button class="${v.liked?'liked':''}" onclick="likeShort(${i},this)">${v.liked?"❤":"🤍"}<small>${fmtViews(v.likes)}</small></button>
-      <button onclick="alert('Komentar belum ada 🗿')">💬<small>${v.comments}</small></button>
+      <button class="${v.liked?'liked':''}" onclick="likeShort(${i},this)">${v.liked?"❤":"🤍"}<small>${fmtViews(v.likes||0)}</small></button>
+      <button onclick="alert('Komentar belum ada 🗿')">💬<small>${v.comments||0}</small></button>
       <button onclick="alert('Link disalin (boongan) 🗿')">↗<small>Share</small></button>
       <button onclick="hapusVideo(${i})">🗑<small>Hapus</small></button>
     </div>
@@ -406,7 +417,7 @@ function toggleShort(vid){
   if(vid.paused){vid.play();if(bg)bg.play().catch(()=>{});box.classList.remove("paused")}
   else{vid.pause();if(bg)bg.pause();box.classList.add("paused")}
 }
-function likeShort(i,btn){const v=videos[i];v.liked=!v.liked;v.likes+=v.liked?1:-1;btn.classList.toggle("liked",v.liked);btn.innerHTML=(v.liked?"❤":"🤍")+`<small>${fmtViews(v.likes)}</small>`}
+function likeShort(i,btn){const v=videos[i];v.liked=!v.liked;v.likes=(v.likes||0)+(v.liked?1:-1);btn.classList.toggle("liked",v.liked);btn.innerHTML=(v.liked?"❤":"🤍")+`<small>${fmtViews(v.likes)}</small>`}
 let shortObserver=null;
 function setupShorts(){
   if(shortObserver)shortObserver.disconnect();
@@ -430,16 +441,21 @@ function setupShorts(){
     vid.ontimeupdate=()=>{if(vid.duration)bar.style.width=(vid.currentTime/vid.duration*100)+"%"};
   });
 }
-function hapusVideo(i){URL.revokeObjectURL(videos[i].url);videos.splice(i,1);renderAll()}
-function songCard(m,i){const main=nowPlaying===i;return `<article class="song ${main?'playing':''}" onclick="playSong(${i})"><div class="cover" style="background:${m.bg}">${main&&!audio.paused?"🎶":m.icon}</div><div class="info"><b>${m.title}</b><small>${m.artist}${m.dur?" • "+m.dur:""}</small></div>${main?`<span>${audio.paused?"▶":"▮▮"}</span>`:""}<button class="del" onclick="event.stopPropagation();hapusMusik(${i})">🗑</button></article>`}
+function hapusVideo(i){
+  const v=videos[i];
+  if(v.id&&window.hapusShorts){window.hapusShorts(v);return}
+  if(v.url&&v.url.startsWith("blob:"))URL.revokeObjectURL(v.url);
+  videos.splice(i,1);renderAll();
+}
+function songCard(m,i){const main=nowPlaying===i;return `<article class="song ${main?'playing':''}" onclick="playSong(${i})"><div class="cover" style="background:${m.bg}">${main&&!audio.paused?"🎶":m.icon}</div><div class="info"><b>${esc(m.title)}</b><small>${esc(m.artist)}${m.dur?" • "+m.dur:""}</small></div>${main?`<span>${audio.paused?"▶":"▮▮"}</span>`:""}<button class="del" onclick="event.stopPropagation();hapusMusik(${i})">🗑</button></article>`}
 function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><img src="${p.url}"></article>`}
 function openFoto(i){
   const p=photos[i];
   $("sheet").innerHTML=`<div class="post">
-    <div class="head"><div class="ava2">${(userName||"R")[0].toUpperCase()}</div><div><b>${userName||"rinzee-droid"}</b><br><small>Rinzee • baru saja</small></div></div>
+    <div class="head"><div class="ava2">${(userName||"R")[0].toUpperCase()}</div><div><b>${esc(userName||"rinzee-droid")}</b><br><small>Rinzee • baru saja</small></div></div>
     <img src="${p.url}">
     <div class="acts"><span style="flex:1"></span><button onclick="hapusFoto(${i})">🗑</button></div>
-    <div class="cap"><b>${userName||"rinzee-droid"}</b> ${p.caption}</div>
+    <div class="cap"><b>${esc(userName||"rinzee-droid")}</b> ${esc(p.caption)}</div>
   </div>`;
   $("modal").classList.add("open");
 }
@@ -466,8 +482,8 @@ function hapusMusik(i){if(nowPlaying===i)stopSong();else if(nowPlaying>i)nowPlay
 function closeModal(){$("modal").classList.remove("open");$("sheet").innerHTML=""}
 function renderAll(){
   const q=$("search").value.toLowerCase();
-  const vids=videos.map((v,i)=>({v,i})).filter(x=>x.v.title.toLowerCase().includes(q));
-  $("listVideo").innerHTML=vids.length?vids.map(x=>shortCard(x.v,x.i)).join(""):`<div class="empty">Belum ada shorts 🗿<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎬 Shorts (MP4, semua ukuran)</div>`;
+  const vids=videos.map((v,i)=>({v,i})).filter(x=>(x.v.title||"").toLowerCase().includes(q));
+  $("listVideo").innerHTML=vids.length?vids.map(x=>shortCard(x.v,x.i)).join(""):`<div class="empty">Belum ada shorts 🗿<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎬 Shorts (MP4, login Google dulu)</div>`;
   setupShorts();
   const songs=musics.map((m,i)=>({m,i})).filter(x=>(x.m.title+" "+x.m.artist).toLowerCase().includes(q));
   $("listMusik").innerHTML=songs.length?songs.map(x=>songCard(x.m,x.i)).join(""):`<div class="empty">Belum ada musik 🎵<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎵 Musik (MP3/WAV/OGG/M4A)</div>`;
@@ -475,8 +491,9 @@ function renderAll(){
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
   $("namaProfil").textContent=userName||"rinzee-droid";
   const fotoGoogle=localStorage.getItem("rinzeePhoto");
-$("avaProfil").innerHTML=fotoGoogle?`<img src="${fotoGoogle}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:(userName||"R")[0].toUpperCase();
-  $("stVideo").textContent=videos.length;$("stMusik").textContent=musics.length;$("stFoto").textContent=photos.length;
+  $("avaProfil").innerHTML=fotoGoogle?`<img src="${fotoGoogle}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:(userName||"R")[0].toUpperCase();
+  $("stVideo").textContent=videos.filter(v=>!v.owner||v.owner===userName).length;
+  $("stMusik").textContent=musics.length;$("stFoto").textContent=photos.length;
 }
 function go(page,btn){
   ["home","fav","chat","profile"].forEach(p=>$("page-"+p).style.display=p===page?"block":"none");
@@ -709,18 +726,91 @@ function tutupWin(){$("spinWin").classList.remove("show")}
 function spinLagi(){tutupWin();setTimeout(mulaiSpin,250)}
 simpanKoin();cekKlaim();renderKoleksi();
 $("search").oninput=renderAll;renderAll();
+window.terimaVideos=v=>{videos=v;renderAll()};
+window.namaUser=()=>userName;
+window.progresUpload=(persen,teks)=>{
+  const bar=$("uploadBar");
+  if(persen===null){bar.classList.remove("show");return}
+  bar.classList.add("show");
+  $("uploadFill").style.width=persen+"%";
+  $("uploadTxt").textContent=teks||("Mengupload... "+persen+"%");
+};
 </script>
 <script type="module">
-import { auth, googleProvider } from "./firebase.js";
-import { signInWithPopup } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { auth, googleProvider, db, storage } from "./firebase.js";
+import { signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 
 window.loginGoogle = async () => {
   try {
     const hasil = await signInWithPopup(auth, googleProvider);
-    localStorage.setItem("rinzeePhoto",hasil.user.photoURL||"");
+    localStorage.setItem("rinzeePhoto", hasil.user.photoURL || "");
     loginAs(hasil.user.displayName || hasil.user.email);
   } catch (e) {
     alert("Login gagal: " + e.code);
   }
 };
+window.logoutGoogle = () => signOut(auth).catch(()=>{});
+
+window.uploadShorts = async (file, judul) => {
+  if (!auth.currentUser) {
+    alert("Upload harus login Google dulu wak 🗿\nMode Tester gak bisa upload beneran.\n\nKeluar dulu di Profil, terus masuk pake Google.");
+    return false;
+  }
+  const path = "shorts/" + auth.currentUser.uid + "_" + Date.now() + ".mp4";
+  const tugas = uploadBytesResumable(ref(storage, path), file);
+  window.progresUpload(0, "Mengupload... 0%");
+  try {
+    await new Promise((selesai, gagal) => {
+      tugas.on("state_changed",
+        s => {
+          const p = Math.round(s.bytesTransferred / s.totalBytes * 100);
+          window.progresUpload(p, "Mengupload... " + p + "%");
+        },
+        gagal, selesai);
+    });
+    const url = await getDownloadURL(tugas.snapshot.ref);
+    await addDoc(collection(db, "shorts"), {
+      title: judul,
+      url: url,
+      path: path,
+      owner: window.namaUser(),
+      uid: auth.currentUser.uid,
+      views: 0, likes: 0, comments: 0,
+      createdAt: serverTimestamp()
+    });
+    window.progresUpload(100, "Selesai 🔥");
+    setTimeout(() => window.progresUpload(null), 1200);
+    alert("Shorts ke-upload 🔥\nSekarang kesimpen online dan orang lain bisa lihat juga.");
+    return true;
+  } catch (e) {
+    window.progresUpload(null);
+    alert("Upload gagal: " + e.code + "\n\nKalo kodenya storage/unauthorized, rules Storage lu belum diganti.\nKalo permission-denied, rules Firestore lu yang belum.");
+    return false;
+  }
+};
+
+window.hapusShorts = async (v) => {
+  if (!auth.currentUser || auth.currentUser.uid !== v.uid) {
+    alert("Itu video orang lain, gak bisa lu hapus 🗿");
+    return;
+  }
+  if (!confirm("Hapus shorts ini beneran?")) return;
+  try {
+    await deleteDoc(doc(db, "shorts", v.id));
+    if (v.path) await deleteObject(ref(storage, v.path)).catch(()=>{});
+  } catch (e) {
+    alert("Gagal hapus: " + e.code);
+  }
+};
+
+onSnapshot(
+  query(collection(db, "shorts"), orderBy("createdAt", "desc")),
+  snap => {
+    const daftar = snap.docs.map(d => ({ liked: false, ...d.data(), id: d.id }));
+    window.terimaVideos(daftar);
+  },
+  e => console.log("Firestore error:", e.code)
+);
 </script></body></html>
