@@ -205,7 +205,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
       <div class="dashWrap">
         <div class="dashGrid">
           <div class="dashCard emas"><b>🪙 <span id="dashKoin">0</span></b><small>Koin lu</small></div>
-          <div class="dashCard"><b><span id="dashTotal">0</span>/40</b><small>Item kekumpul</small></div>
+          <div class="dashCard"><b><span id="dashTotal">0</span>/16</b><small>Item kekumpul</small></div>
         </div>
         <div class="rarityRow" id="dashRarity"></div>
         <div id="dashProgress"></div>
@@ -421,25 +421,7 @@ const SPIN_DATA={
     ["Latar Malam","🌙","#1e1b4b"],["Latar Senja","🌇","#f97316"],
     ["Latar Salju","⛄","#bae6fd"],["Latar Laut","🌊","#0369a1"],
     ["Latar Aurora","🌈","linear-gradient(135deg,#22c55e,#38bdf8,#a855f7)"],
-    ["Latar Antariksa","🚀","linear-gradient(135deg,#020617,#7c3aed,#38bdf8)"]]},
-  anime:{label:"🎌 Border Anime",title:"BORDER ANIME",items:[
-    ["Border Sakura","🌸","#f9a8d4"],["Border Kucing","🐱","#fbbf24"],
-    ["Border Panda","🐼","#e2e8f0"],["Border Rubah","🦊","#fb923c"],
-    ["Border Naga Kecil","🐲","#34d399"],["Border Bintang","⭐","#fde047"],
-    ["Border Penyihir","🔮","linear-gradient(135deg,#6d28d9,#db2777)"],
-    ["Border Raja Iblis","😈","linear-gradient(135deg,#450a0a,#dc2626,#facc15)"]]},
-  donghua:{label:"🐉 Border Donghua",title:"BORDER DONGHUA",items:[
-    ["Border Giok","🟩","#10b981"],["Border Bambu","🎋","#65a30d"],
-    ["Border Lampion","🏮","#dc2626"],["Border Kipas","🪭","#f472b6"],
-    ["Border Pedang","🗡️","#94a3b8"],["Border Petir Ungu","🟣","#9333ea"],
-    ["Border Naga Emas","🐉","linear-gradient(135deg,#b45309,#facc15)"],
-    ["Border Kaisar Langit","🏯","linear-gradient(135deg,#7f1d1d,#facc15,#fff7ed)"]]},
-  sultan:{label:"💎 Spin Sultan",title:"SPIN SULTAN",items:[
-    ["Border Tembaga","🟠","#b45309"],["Border Perak","⚪","#cbd5e1"],
-    ["Border Safir","🔷","#1d4ed8"],["Border Rubi","❤️","#e11d48"],
-    ["Border Berlian","💎","#7dd3fc"],["Border Mahkota","👑","#f59e0b"],
-    ["Border Void","🕳️","linear-gradient(135deg,#000,#4c1d95)"],
-    ["Border Rinzee God","🗿","linear-gradient(135deg,#7c3aed,#facc15,#ec4899)"]]}
+    ["Latar Antariksa","🚀","linear-gradient(135deg,#020617,#7c3aed,#38bdf8)"]]}
 };
 Object.values(SPIN_DATA).forEach(d=>{
   d.items=d.items.map((it,i)=>({name:it[0],emoji:it[1],warna:it[2],rarity:URUTAN[i]}));
@@ -451,6 +433,9 @@ let koleksi=[];try{koleksi=JSON.parse(localStorage.getItem("rinzeeKoleksi")||"[]
 let borderDipakai=localStorage.getItem("rinzeeBorder")||"";
 let latarDipakai=localStorage.getItem("rinzeeLatar")||"";
 const BIAYA_SPIN=100;
+const jenisItem=nama=>nama.startsWith("Latar")?"latar":"border";
+koleksi=koleksi.filter(k=>Object.values(SPIN_DATA).some(d=>d.items.some(it=>it.name===k.name)));
+localStorage.setItem("rinzeeKoleksi",JSON.stringify(koleksi));
 function setSpinTab(tab){
   $("isiSpin").classList.toggle("hidden",tab!=="spin");
   $("isiDash").classList.toggle("hidden",tab!=="dash");
@@ -497,8 +482,7 @@ function renderKoleksi(){
     <div class="kolItem b${item.rarity} ${borderDipakai===item.name||latarDipakai===item.name?'dipakai':''}">
       <div class="frame" style="${frameStyle(item)}">${frameHTML(item)}</div>
       ${item.name}<small class="r${item.rarity}">${item.rarity.toUpperCase()}</small>
-      <button class="pasangBtn ${borderDipakai===item.name?'on':''}" onclick="pasang('${item.name}','border')">${borderDipakai===item.name?"✓ ":""}Border</button>
-      <button class="pasangBtn ${latarDipakai===item.name?'on':''}" onclick="pasang('${item.name}','latar')">${latarDipakai===item.name?"✓ ":""}Latar</button>
+      <button class="pasangBtn ${borderDipakai===item.name||latarDipakai===item.name?'on':''}" onclick="pasang('${item.name}','${jenisItem(item.name)}')">${borderDipakai===item.name||latarDipakai===item.name?"✓ Dipakai":"Pasang"}</button>
     </div>`).join("")
     :`<p style="grid-column:1/-1;color:var(--muted)">Belum punya item. Spin dulu sana 🎰</p>`;
   renderDashboard();
@@ -521,6 +505,8 @@ function pasang(nama,jenis){
   terapkanAvatar();renderKoleksi();tombolMenang(nama);
 }
 function tombolMenang(nama){
+  $("winPasangBorder").style.display=jenisItem(nama)==="border"?"":"none";
+  $("winPasangLatar").style.display=jenisItem(nama)==="latar"?"":"none";
   $("winPasangBorder").textContent=borderDipakai===nama?"✓ Border dipasang":"Pasang border";
   $("winPasangLatar").textContent=latarDipakai===nama?"✓ Latar dipasang":"Pasang latar";
   $("winPasangBorder").onclick=()=>pasang(nama,"border");
