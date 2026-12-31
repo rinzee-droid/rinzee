@@ -215,8 +215,8 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 <main>
 <section id="page-home">
 <div class="tabs">
-<button id="tabMusik" class="active" onclick="setMode('musik')">🎵 Musik</button>
-<button id="tabFoto" onclick="setMode('foto')">📸 Foto</button>
+<button id="tabFoto" class="active" onclick="setMode('foto')">📸 Foto</button>
+<button id="tabMusik" onclick="setMode('musik')">🎵 Musik</button>
 </div>
 <input id="search" placeholder="Cari di Rinzee...">
 <div id="modeMusik"><div id="listMusik"></div></div>
@@ -768,4 +768,5 @@ window.loginGoogle = async () => {
 onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; renderAll(); });
 window.logoutGoogle = () => signOut(auth).catch(()=>{});
 
-</script></body></html>
+</script><script>setMode("foto")</script>
+</body></html>
