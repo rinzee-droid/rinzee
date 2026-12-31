@@ -215,6 +215,11 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 .orang .ava2 img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .kecil{border:0;border-radius:9px;padding:8px 12px;background:#7c3aed;color:#fff;font-weight:800}
 #ruang[hidden],#daftarTeman[hidden]{display:none}
+#ruang{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:900;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#ruang .chatHead{flex:none;margin:8px 12px}
+#ruang #chatBox{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px}
+#ruang #chatBox>:first-child{margin-top:auto}
+#ruang .chatInput{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -274,7 +279,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
   <div id="ruang" hidden>
     <div class="chatHead"><button class="kecil" onclick="tutupRuang()">←</button><b id="namaRuang"></b></div>
     <div id="chatBox"></div>
-    <div class="chatInput"><input id="chatText" maxlength="500" placeholder="Ketik pesan..." onkeydown="if(event.key==='Enter')kirimChat()"><button onclick="kirimChat()">➤</button></div>
+    <div class="chatInput"><input id="chatText" maxlength="500" placeholder="Ketik pesan..." onkeydown="if(event.key==='Enter')kirimChat()"><button onpointerdown="event.preventDefault()" onclick="kirimChat()">➤</button></div>
   </div>
 </section>
 <section id="page-profile" style="display:none"><div class="profile"><div class="ava" id="avaProfil">R</div><h2 style="margin-top:14px" id="namaProfil">rinzee-droid</h2><p>Owner of Rinzee 🗿</p><div style="display:flex;gap:8px;justify-content:center;margin:12px 0"><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="document.getElementById('fileAva').click()">📷 Ganti foto</button><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="gantiNama()">✏️ Ganti nama</button></div><input type="file" id="fileAva" accept="image/*" hidden onchange="gantiFoto(this)"><div class="dasbor"><h3>🎵 Musik (<span id="stMusik">0</span>)</h3><div id="profMusik"></div></div>
@@ -342,10 +347,18 @@ const boleh=(file,list)=>list.some(ext=>file.name.toLowerCase().endsWith(ext));
 function tolak(file,aturan){alert("Ditolak 🗿\n\n"+aturan+"\nFile lu: "+file.name)}
 function loginGoogle(){alert("Firebase lagi loading, tunggu bentar 🗿")}
 const namaTampil=()=>localStorage.getItem(kunci("rinzeeNama"))||userName||"rinzee-droid";
-function gantiNama(){
-  const n=prompt("Nama baru:",namaTampil());
-  if(!n||!n.trim())return;
-  localStorage.setItem(kunci("rinzeeNama"),n.trim().slice(0,24));renderAll();window.simpanProfil?.();
+// nama unik: hanya huruf, angka, spasi, _ . - (3-24 karakter)
+const rapikanNama=n=>String(n||"").normalize("NFKD").replace(/[^A-Za-z0-9_. -]/g,"").replace(/ +/g," ").trim().slice(0,24).trim();
+async function gantiNama(){
+  const n=prompt("Nama baru (huruf/angka, 3-24):",namaTampil());
+  if(!n)return;
+  const nama=rapikanNama(n);
+  if(nama.length<3){alert("Nama minimal 3 huruf/angka.");return}
+  if(window.klaimNama&&AKUN!=="tester"){
+    try{await window.klaimNama(nama)}
+    catch(e){alert(e.message==="dipakai"?`Nama "${nama}" sudah dipakai orang lain.`:"Gagal ganti nama: "+(e.code||e.message));return}
+  }
+  localStorage.setItem(kunci("rinzeeNama"),nama);renderAll();
 }
 function gantiFoto(input){
   const file=input.files[0];input.value="";
@@ -795,7 +808,7 @@ renderAll();
 </script>
 <script type="module">
 import { auth, googleProvider, db } from "./firebase.js?v=3";
-import { collection, addDoc, deleteDoc, doc, onSnapshot, setDoc, updateDoc, getDoc, getDocs, where, limit, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { collection, addDoc, deleteDoc, doc, onSnapshot, setDoc, updateDoc, getDoc, getDocs, runTransaction, where, limit, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 window.loginGoogle = async () => {
@@ -842,15 +855,46 @@ const pantau = (nama, pakai) => onSnapshot(
   e => console.error("Gagal memuat " + nama, e)
 );
 // ---- teman & chat ----
-let relasi = [], orang = {}, semua = null, ruang = "", stopTeman, stopPesan;
+let relasi = [], orang = {}, semua = null, ruang = "", stopTeman, stopPesan, pantauOrang = {};
 const aku = () => auth.currentUser?.uid;
 const pasangan = id => [aku(), id].sort().join("_");
 const fotoAman = f => /^(data:image\/jpeg;base64,[\w+\/=]+|https:\/\/lh3\.googleusercontent\.com\/[\w\/=.-]+)$/.test(f || "") ? f : "";
-window.simpanProfil = () => {
+const klaim = (nama, foto) => runTransaction(db, async t => {
+  const uid = aku(), saya = doc(db, "users", uid), baru = doc(db, "nama", nama.toLowerCase());
+  const pemilik = await t.get(baru), profil = await t.get(saya);
+  if (pemilik.exists() && pemilik.data().uid !== uid) throw new Error("dipakai");
+  const lama = String(profil.data()?.nama || "").toLowerCase();
+  let hapus = null;
+  if (lama && lama !== nama.toLowerCase() && !lama.includes("/")) {
+    const ref = doc(db, "nama", lama), d = await t.get(ref);
+    if (d.exists() && d.data().uid === uid) hapus = ref;
+  }
+  if (!pemilik.exists()) t.set(baru, { uid });
+  if (hapus) t.delete(hapus);
+  t.set(saya, { nama, foto: foto ?? fotoAman(profil.data()?.foto) });
+});
+const fotoSaya = () => fotoAman(localStorage.getItem(kunci("rinzeeFotoCustom")) || auth.currentUser.photoURL);
+window.klaimNama = nama => {
+  if (!auth.currentUser) return Promise.reject(new Error("Login Google dulu"));
+  return klaim(nama, fotoSaya());
+};
+window.simpanProfil = async () => {
   const u = auth.currentUser;
   if (!u || u.uid !== AKUN) return;
-  const foto = fotoAman(localStorage.getItem(kunci("rinzeeFotoCustom")) || u.photoURL);
-  setDoc(doc(db, "users", u.uid), { nama: namaTampil().slice(0, 40), foto }).catch(e => console.error(e));
+  try {
+    const profil = await getDoc(doc(db, "users", u.uid));
+    const mau = localStorage.getItem(kunci("rinzeeNama")) || profil.data()?.nama || u.displayName;
+    let dasar = rapikanNama(mau);
+    if (dasar.length < 3) dasar = "User " + u.uid.replace(/[^A-Za-z0-9]/g, "").slice(0, 5);
+    for (let i = 1; i <= 30; i++) {
+      const nama = i === 1 ? dasar : dasar.slice(0, 21).trim() + " " + i;
+      try { await klaim(nama, fotoSaya()); }
+      catch (e) { if (e.message === "dipakai") continue; throw e; }
+      localStorage.setItem(kunci("rinzeeNama"), nama); renderAll();
+      if (i > 1) alert(`Nama "${dasar}" sudah dipakai. Namamu sekarang "${nama}", bisa diganti di Profil.`);
+      return;
+    }
+  } catch (e) { console.error(e); }
 };
 const baris = (id, tombol) => {
   const o = orang[id] || { nama: "User" }, f = fotoAman(o.foto);
@@ -893,7 +937,7 @@ window.bukaRuang = id => {
   stopPesan = onSnapshot(query(collection(db, "teman", ruang, "pesan"), orderBy("waktu", "desc"), limit(100)), snap => {
     $("chatBox").innerHTML = snap.docs.map(d => d.data()).reverse().map(m =>
       `<div class="bubble ${m.uid === aku() ? "me" : "them"}">${esc(String(m.teks))}<small>${m.waktu?.toDate ? m.waktu.toDate().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""}</small></div>`).join("");
-    $("page-chat").scrollTop = $("page-chat").scrollHeight;
+    $("chatBox").scrollTop = $("chatBox").scrollHeight;
   }, gagal);
 };
 window.kirimChat = () => {
@@ -903,12 +947,20 @@ window.kirimChat = () => {
   addDoc(collection(db, "teman", ruang, "pesan"), { uid: aku(), teks, waktu: serverTimestamp() }).catch(gagal);
 };
 onAuthStateChanged(auth, u => {
-  stopTeman?.(); tutupRuang(); relasi = []; semua = null; gambarTeman();
+  stopTeman?.(); Object.values(pantauOrang).forEach(stop => stop()); pantauOrang = {}; tutupRuang(); relasi = []; semua = null; gambarTeman();
   if (!u || u.uid !== AKUN) return;
   simpanProfil();
   stopTeman = onSnapshot(query(collection(db, "teman"), where("anggota", "array-contains", u.uid)), async snap => {
     relasi = snap.docs.map(d => d.data());
-    await Promise.all(relasi.map(async r => { const id = lain(r); const d = await getDoc(doc(db, "users", id)); if (d.exists()) orang[id] = d.data(); }));
+    relasi.forEach(r => {
+      const id = lain(r);
+      if (pantauOrang[id]) return;
+      pantauOrang[id] = onSnapshot(doc(db, "users", id), d => {
+        if (!d.exists()) return;
+        orang[id] = d.data(); gambarTeman();
+        if (ruang && ruang === pasangan(id)) $("namaRuang").textContent = orang[id].nama;
+      }, e => console.error(e));
+    });
     if (ruang && !relasi.some(r => r.status === "teman" && pasangan(lain(r)) === ruang)) tutupRuang();
     gambarTeman();
   }, e => { $("listTeman").innerHTML = `<p class="kosong">Gagal memuat teman (${esc(e.code)}). Cek Rules Firebase.</p>`; });
@@ -925,4 +977,17 @@ pantau("musik", list => {
 });
 
 </script><script>setMode("foto")</script>
+<script>
+// ruang chat mengikuti tinggi layar yang terlihat (saat keyboard muncul)
+document.body.appendChild(document.getElementById("ruang"));
+function pasRuang(){
+  const v=window.visualViewport,r=document.getElementById("ruang");
+  if(!v)return;
+  r.style.height=v.height+"px";r.style.top=v.offsetTop+"px";
+  const c=document.getElementById("chatBox");c.scrollTop=c.scrollHeight;
+}
+window.visualViewport?.addEventListener("resize",pasRuang);
+window.visualViewport?.addEventListener("scroll",pasRuang);
+pasRuang();
+</script>
 </body></html>
