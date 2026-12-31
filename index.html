@@ -429,34 +429,29 @@ $("fileMusik").onchange=e=>{
   if(!boleh(f,[".mp3",".wav",".ogg",".m4a"])){tolak(f,"Musik di Rinzee khusus MP3, WAV, OGG, M4A.");e.target.value="";return}
   const judul=prompt("Judul lagunya apa?",f.name.replace(/\.(mp3|wav|ogg|m4a)$/i,""))||f.name;
   const artis=prompt("Artisnya siapa?",userName||"rinzee-droid")||"Unknown";
-  const url=URL.createObjectURL(f);
-  const c=covers[musics.length%covers.length];
-  const m={title:judul,artist:artis,url,icon:c[0],bg:c[1],plays:0,dur:""};
-  musics.unshift(m);
-  const tmp=new Audio();tmp.preload="metadata";tmp.src=url;
-  tmp.onloadedmetadata=()=>{m.dur=fmtDur(tmp.duration);renderAll()};
-  e.target.value="";keHome("musik");
+  e.target.value="";
+  if(window.unggah)window.unggah(f,"musik",{judul,artis});else alert("Belum tersambung, coba lagi sebentar.");
 };
 $("fileFoto").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   if(!boleh(f,[".jpg",".jpeg",".png"])){tolak(f,"Foto di Rinzee khusus JPG dan PNG.");e.target.value="";return}
   const caption=prompt("Caption fotonya apa?","")||"";
-  photos.unshift({url:URL.createObjectURL(f),caption,likes:Math.floor(Math.random()*200)+3,liked:false});
-  e.target.value="";keHome("foto");
+  e.target.value="";
+  if(window.unggah)window.unggah(f,"foto",{caption:caption.slice(0,200),nama:namaTampil().slice(0,40)});else alert("Belum tersambung, coba lagi sebentar.");
 };
-function songCard(m,i){const main=nowPlaying===i;return `<article class="song ${main?'playing':''}" onclick="playSong(${i})"><div class="cover" style="background:${m.bg}">${main&&!audio.paused?"🎶":m.icon}</div><div class="info"><b>${esc(m.title)}</b><small>${esc(m.artist)}${m.dur?" • "+m.dur:""}</small></div>${main?`<span>${audio.paused?"▶":"▮▮"}</span>`:""}<button class="del" onclick="event.stopPropagation();hapusMusik(${i})">🗑</button></article>`}
+function songCard(m,i){const main=nowPlaying===i;return `<article class="song ${main?'playing':''}" onclick="playSong(${i})"><div class="cover" style="background:${m.bg}">${main&&!audio.paused?"🎶":m.icon}</div><div class="info"><b>${esc(m.title)}</b><small>${esc(m.artist)}${m.dur?" • "+m.dur:""}</small></div>${main?`<span>${audio.paused?"▶":"▮▮"}</span>`:""}${isAdmin()?`<button class="del" onclick="event.stopPropagation();hapusMusik(${i})">🗑</button>`:""}</article>`}
 function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><img src="${p.url}"></article>`}
 function openFoto(i){
   const p=photos[i];
   $("sheet").innerHTML=`<div class="post">
-    <div class="head"><div class="ava2">${localStorage.getItem(kunci("rinzeeFotoCustom"))?`<img src="${localStorage.getItem(kunci("rinzeeFotoCustom"))}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(namaTampil()[0].toUpperCase())}</div><div><b>${esc(namaTampil())}</b><br><small>Rinzee • baru saja</small></div></div>
+    <div class="head"><div class="ava2">${esc((p.nama||"R")[0].toUpperCase())}</div><div><b>${esc(p.nama||"Rinzee")}</b><br><small>Rinzee</small></div></div>
     <img src="${p.url}">
-    <div class="acts"><span style="flex:1"></span><button onclick="hapusFoto(${i})">🗑</button></div>
-    <div class="cap"><b>${esc(namaTampil())}</b> ${esc(p.caption)}</div>
+    <div class="acts"><span style="flex:1"></span>${p.uid===window.uidLogin||isAdmin()?`<button onclick="hapusFoto(${i})">🗑</button>`:""}</div>
+    <div class="cap"><b>${esc(p.nama||"Rinzee")}</b> ${esc(p.caption)}</div>
   </div>`;
   $("modal").classList.add("open");
 }
-function hapusFoto(i){URL.revokeObjectURL(photos[i].url);photos.splice(i,1);closeModal();renderAll()}
+function hapusFoto(i){if(confirm("Hapus foto ini untuk semua orang?"))window.hapusOnline("foto",photos[i].id)}
 function playSong(i){
   if(nowPlaying===i){toggleSong();return}
   nowPlaying=i;const m=musics[i];m.plays++;
@@ -474,7 +469,7 @@ audio.onplay=()=>{$("miniPlay").textContent="⏸"};
 audio.onpause=()=>{$("miniPlay").textContent="▶"};
 audio.onended=nextSong;
 audio.ontimeupdate=()=>{if(audio.duration)$("miniFill").style.width=(audio.currentTime/audio.duration*100)+"%"};
-function hapusMusik(i){if(nowPlaying===i)stopSong();else if(nowPlaying>i)nowPlaying--;URL.revokeObjectURL(musics[i].url);musics.splice(i,1);renderAll()}
+function hapusMusik(i){if(isAdmin()&&confirm("Hapus lagu ini untuk semua orang?"))window.hapusOnline("musik",musics[i].id)}
 function closeModal(){$("modal").classList.remove("open");$("sheet").innerHTML=""}
 function renderAll(){
   const q=$("search").value.toLowerCase();
@@ -485,8 +480,8 @@ function renderAll(){
   $("namaProfil").textContent=namaTampil();
   terapkanAvatar();
   $("profMusik").innerHTML=musics.length?musics.map(songCard).join(""):`<p class="kosong">Belum ada musik</p>`;
-  $("profFoto").innerHTML=photos.length?photos.map(fotoCard).join(""):`<p class="kosong">Belum ada foto</p>`;
-  $("stMusik").textContent=musics.length;$("stFoto").textContent=photos.length;
+  $("profFoto").innerHTML=photos.some(p=>p.uid===window.uidLogin)?photos.map((p,i)=>p.uid===window.uidLogin?fotoCard(p,i):"").join(""):`<p class="kosong">Belum ada foto</p>`;
+  $("stMusik").textContent=musics.length;$("stFoto").textContent=photos.filter(p=>p.uid===window.uidLogin).length;
 }
 function go(page,btn){
   ["home","fav","chat","profile"].forEach(p=>$("page-"+p).style.display=p===page?"block":"none");
@@ -771,7 +766,8 @@ function tutupCari(){$("panelCari").hidden=true}
 renderAll();
 </script>
 <script type="module">
-import { auth, googleProvider } from "./firebase.js?v=3";
+import { auth, googleProvider, db } from "./firebase.js?v=3";
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 window.loginGoogle = async () => {
@@ -783,8 +779,49 @@ window.loginGoogle = async () => {
     alert("Login gagal: " + e.code);
   }
 };
-onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; if (u) pakaiAkun(u.uid, u.displayName || u.email, window.emailLogin, u.photoURL); renderAll(); });
+onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; window.uidLogin = u ? u.uid : ""; if (u) pakaiAkun(u.uid, u.displayName || u.email, window.emailLogin, u.photoURL); renderAll(); });
 window.logoutGoogle = () => signOut(auth).catch(()=>{});
+
+window.unggah = async (file, jenis, data) => {
+  const u = auth.currentUser;
+  if (!u) return alert("Login Google dulu untuk upload.");
+  const info = document.createElement("div");
+  info.textContent = "⏳ Mengunggah... jangan tutup halaman";
+  info.style.cssText = "position:fixed;left:16px;right:16px;bottom:100px;z-index:1000;padding:14px;border-radius:12px;background:#7c3aed;color:#fff;text-align:center";
+  document.body.appendChild(info);
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("upload_preset", "rinzee");
+    const res = await fetch(`https://api.cloudinary.com/v1_1/wnbpkup0/${jenis === "foto" ? "image" : "video"}/upload`, { method: "POST", body: form });
+    const hasil = await res.json();
+    if (!res.ok) throw new Error(hasil.error?.message || res.status);
+    await addDoc(collection(db, jenis), { ...data, url: hasil.secure_url, durasi: hasil.duration || 0, uid: u.uid, createdAt: serverTimestamp() });
+    setMode(jenis);
+  } catch (e) {
+    alert("Upload gagal: " + (e.code || e.message));
+  } finally {
+    info.remove();
+  }
+};
+window.hapusOnline = async (jenis, id) => {
+  try { await deleteDoc(doc(db, jenis, id)); closeModal(); }
+  catch (e) { alert("Gagal menghapus: " + e.code); }
+};
+const pantau = (nama, pakai) => onSnapshot(
+  query(collection(db, nama), orderBy("createdAt", "desc")),
+  snap => { pakai(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => /^https:\/\/res\.cloudinary\.com\/wnbpkup0\/[\w.\/-]+$/.test(x.url))); renderAll(); },
+  e => console.error("Gagal memuat " + nama, e)
+);
+pantau("foto", list => { photos = list; });
+pantau("musik", list => {
+  const main = musics[nowPlaying]?.id;
+  musics = list.map((m, i) => {
+    const c = covers[(list.length - 1 - i) % covers.length];
+    return { id: m.id, title: m.judul, artist: m.artis, url: m.url, icon: c[0], bg: c[1], plays: 0, dur: m.durasi ? fmtDur(m.durasi) : "" };
+  });
+  if (main) { nowPlaying = musics.findIndex(m => m.id === main); if (nowPlaying < 0) stopSong(); }
+});
 
 </script><script>setMode("foto")</script>
 </body></html>
