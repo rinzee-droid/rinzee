@@ -199,6 +199,15 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 .hasil{display:flex;align-items:center;gap:12px;width:100%;padding:10px;margin-bottom:6px;border:0;border-radius:12px;background:#130828;color:#fff;text-align:left}
 .hasil img,.hasil span{width:44px;height:44px;border-radius:9px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#24104a}
 .hasil small{display:block;color:var(--muted)}
+.formFoto img{display:block;width:100%;max-height:34vh;object-fit:contain;background:#000;border-radius:14px;margin:10px 0}
+.formFoto textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#120826;color:#fff;font:inherit;resize:none;outline:none}
+.formFoto textarea:focus{border-color:var(--violet)}
+.formFoto .alat{display:flex;align-items:center;gap:4px;margin:8px 0}
+.formFoto .alat button{border:0;background:#24104a;border-radius:8px;padding:6px 8px;font-size:17px}
+.formFoto .alat small{margin-left:auto;color:var(--muted)}
+.formFoto #statusCek{font-size:13px;margin:6px 0 10px}
+.formFoto .btn:disabled{opacity:.4}
+#sheet{max-height:90dvh;overflow-y:auto}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -432,12 +441,54 @@ $("fileMusik").onchange=e=>{
   e.target.value="";
   if(window.unggah)window.unggah(f,"musik",{judul,artis});else alert("Belum tersambung, coba lagi sebentar.");
 };
+// pendeteksi 18+: porno/hentai ditolak, "sexy" boleh
+let modelNsfw;
+async function cekSensitif(img){
+  modelNsfw=modelNsfw||(async()=>{
+    const tf=await import("https://esm.sh/@tensorflow/tfjs@4.22.0");tf.enableProdMode();
+    const nsfw=await import("https://esm.sh/nsfwjs@4.2.1?deps=@tensorflow/tfjs@4.22.0");
+    return nsfw.load("MobileNetV2");
+  })().catch(e=>{modelNsfw=null;throw e});
+  const hasil=await (await modelNsfw).classify(img);
+  const n=Object.fromEntries(hasil.map(h=>[h.className,h.probability]));
+  const porn=n.Porn||0,hentai=n.Hentai||0;
+  return porn>=0.5||hentai>=0.6||porn+hentai>=0.7;
+}
+let urlPratinjau="";
+function formFoto(f){
+  if(urlPratinjau)URL.revokeObjectURL(urlPratinjau);
+  urlPratinjau=URL.createObjectURL(f);
+  $("sheet").innerHTML=`<div class="formFoto"><h2>📸 Posting foto</h2>
+    <img id="pratinjau" src="${urlPratinjau}" alt="Pratinjau">
+    <textarea id="isiCaption" maxlength="200" rows="3" placeholder="Tulis caption yang keren..." oninput="document.getElementById('hitung').textContent=this.value.length"></textarea>
+    <div class="alat">${["✨","🔥","😎","🥰","🗿","🌙"].map(x=>`<button type="button" onclick="tambahEmoji('${x}')">${x}</button>`).join("")}<small><span id="hitung">0</span>/200</small></div>
+    <p id="statusCek">🔎 Memeriksa foto...</p>
+    <button class="btn" id="kirimFoto" disabled>Posting</button>
+    <button class="btn ghost" onclick="closeModal()">Batal</button></div>`;
+  $("modal").classList.add("open");
+  const img=$("pratinjau"),status=$("statusCek"),tombol=$("kirimFoto");
+  img.onload=async()=>{
+    img.onload=null;
+    try{
+      if(await cekSensitif(img)){status.textContent="🔞 Ditolak: foto ini terdeteksi konten 18+.";status.style.color="#f87171";return}
+    }catch(e){
+      status.innerHTML="⚠️ Pendeteksi gagal dimuat. Cek internet, lalu pilih foto lagi.";return;
+    }
+    status.textContent="✅ Foto aman";status.style.color="#4ade80";tombol.disabled=false;
+    tombol.onclick=()=>{
+      if(!window.unggah){alert("Belum tersambung, coba lagi sebentar.");return}
+      const caption=$("isiCaption").value.trim();closeModal();
+      window.unggah(f,"foto",{caption,nama:namaTampil().slice(0,40)});
+    };
+  };
+  img.onerror=()=>{status.textContent="File ini tidak bisa dibuka sebagai gambar."};
+}
+function tambahEmoji(x){const t=$("isiCaption");if(t.value.length+x.length<=200){t.value+=x;t.oninput()}}
 $("fileFoto").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   if(!boleh(f,[".jpg",".jpeg",".png"])){tolak(f,"Foto di Rinzee khusus JPG dan PNG.");e.target.value="";return}
-  const caption=prompt("Caption fotonya apa?","")||"";
   e.target.value="";
-  if(window.unggah)window.unggah(f,"foto",{caption:caption.slice(0,200),nama:namaTampil().slice(0,40)});else alert("Belum tersambung, coba lagi sebentar.");
+  formFoto(f);
 };
 function songCard(m,i){const main=nowPlaying===i;return `<article class="song ${main?'playing':''}" onclick="playSong(${i})"><div class="cover" style="background:${m.bg}">${main&&!audio.paused?"🎶":m.icon}</div><div class="info"><b>${esc(m.title)}</b><small>${esc(m.artist)}${m.dur?" • "+m.dur:""}</small></div>${main?`<span>${audio.paused?"▶":"▮▮"}</span>`:""}${isAdmin()?`<button class="del" onclick="event.stopPropagation();hapusMusik(${i})">🗑</button>`:""}</article>`}
 function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><img src="${p.url}"></article>`}
