@@ -227,7 +227,7 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
     <button onclick="kirimChat()">➤</button>
   </div>
 </section>
-<section id="page-profile" style="display:none"><div class="profile"><div class="ava" id="avaProfil">R</div><h2 style="margin-top:14px" id="namaProfil">rinzee-droid</h2><p>Owner of Rinzee 🗿</p><div class="stats"><div><b id="stMusik">0</b><small>Musik</small></div><div><b id="stFoto">0</b><small>Foto</small></div></div><button class="btn ghost" style="margin-top:24px" onclick="logout()">↩ Keluar</button></div></section>
+<section id="page-profile" style="display:none"><div class="profile"><div class="ava" id="avaProfil">R</div><h2 style="margin-top:14px" id="namaProfil">rinzee-droid</h2><p>Owner of Rinzee 🗿</p><div style="display:flex;gap:8px;justify-content:center;margin:12px 0"><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="document.getElementById('fileAva').click()">📷 Ganti foto</button><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="gantiNama()">✏️ Ganti nama</button></div><input type="file" id="fileAva" accept="image/*" hidden onchange="gantiFoto(this)"><div class="stats"><div><b id="stMusik">0</b><small>Musik</small></div><div><b id="stFoto">0</b><small>Foto</small></div></div><button class="btn ghost" style="margin-top:24px" onclick="logout()">↩ Keluar</button></div></section>
 </main>
 <div id="spinWin">
   <div class="winRays"></div>
@@ -270,6 +270,28 @@ const audio=$("audio");
 const boleh=(file,list)=>list.some(ext=>file.name.toLowerCase().endsWith(ext));
 function tolak(file,aturan){alert("Ditolak 🗿\n\n"+aturan+"\nFile lu: "+file.name)}
 function loginGoogle(){alert("Firebase lagi loading, tunggu bentar 🗿")}
+const namaTampil=()=>localStorage.getItem("rinzeeNama")||userName||"rinzee-droid";
+function gantiNama(){
+  const n=prompt("Nama baru:",namaTampil());
+  if(!n||!n.trim())return;
+  localStorage.setItem("rinzeeNama",n.trim().slice(0,24));renderAll();
+}
+function gantiFoto(input){
+  const file=input.files[0];input.value="";
+  if(!file)return;
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const c=document.createElement("canvas"),sisi=Math.min(img.width,img.height);
+    c.width=c.height=320;
+    c.getContext("2d").drawImage(img,(img.width-sisi)/2,(img.height-sisi)/2,sisi,sisi,0,0,320,320);
+    URL.revokeObjectURL(url);
+    try{localStorage.setItem("rinzeeFotoCustom",c.toDataURL("image/jpeg",.85))}
+    catch(e){alert("Penyimpanan penuh, foto belum tersimpan.");return}
+    renderAll();
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);alert("File itu tidak bisa dibuka sebagai gambar.")};
+  img.src=url;
+}
 function loginAs(nama){userName=nama||"rinzee-droid";localStorage.setItem("rinzeeUser",userName);$("login").classList.add("hide");renderAll()}
 function logout(){localStorage.removeItem("rinzeeUser");localStorage.removeItem("rinzeePhoto");userName="";if(window.logoutGoogle)window.logoutGoogle();$("login").classList.remove("hide")}
 if(userName)$("login").classList.add("hide");
@@ -357,10 +379,10 @@ function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><i
 function openFoto(i){
   const p=photos[i];
   $("sheet").innerHTML=`<div class="post">
-    <div class="head"><div class="ava2">${(userName||"R")[0].toUpperCase()}</div><div><b>${esc(userName||"rinzee-droid")}</b><br><small>Rinzee • baru saja</small></div></div>
+    <div class="head"><div class="ava2">${localStorage.getItem("rinzeeFotoCustom")?`<img src="${localStorage.getItem("rinzeeFotoCustom")}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(namaTampil()[0].toUpperCase())}</div><div><b>${esc(namaTampil())}</b><br><small>Rinzee • baru saja</small></div></div>
     <img src="${p.url}">
     <div class="acts"><span style="flex:1"></span><button onclick="hapusFoto(${i})">🗑</button></div>
-    <div class="cap"><b>${esc(userName||"rinzee-droid")}</b> ${esc(p.caption)}</div>
+    <div class="cap"><b>${esc(namaTampil())}</b> ${esc(p.caption)}</div>
   </div>`;
   $("modal").classList.add("open");
 }
@@ -390,7 +412,7 @@ function renderAll(){
   $("listMusik").innerHTML=songs.length?songs.map(x=>songCard(x.m,x.i)).join(""):`<div class="empty">Belum ada musik 🎵<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎵 Musik (MP3/WAV/OGG/M4A)</div>`;
   const fotos=photos.map((p,i)=>({p,i})).filter(x=>x.p.caption.toLowerCase().includes(q));
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
-  $("namaProfil").textContent=userName||"rinzee-droid";
+  $("namaProfil").textContent=namaTampil();
   terapkanAvatar();
   $("stMusik").textContent=musics.length;$("stFoto").textContent=photos.length;
 }
@@ -502,8 +524,8 @@ function renderKoleksi(){
 function cariItem(nama){return Object.values(SPIN_DATA).flatMap(d=>d.items).find(it=>it.name===nama)}
 function terapkanAvatar(){
   const ava=$("avaProfil"),b=cariItem(borderDipakai),l=cariItem(latarDipakai);
-  const foto=localStorage.getItem("rinzeePhoto");
-  const isi=foto?`<img src="${foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc((userName||"R")[0].toUpperCase());
+  const foto=localStorage.getItem("rinzeeFotoCustom")||localStorage.getItem("rinzeePhoto");
+  const isi=foto?`<img src="${foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(namaTampil()[0].toUpperCase());
   ava.style.background=b?b.warna:"";
   ava.style.padding=b?"7px":"";
   ava.style.boxShadow=b?"0 0 24px rgba(250,204,21,.55)":"";
