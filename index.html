@@ -166,6 +166,10 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 .kolGrid{grid-template-columns:repeat(3,1fr)}
 .winPasang{display:flex;gap:8px;width:min(100%,320px);position:relative;z-index:2;margin-bottom:12px}
 .winPasang .pasangBtn{font-size:13px;padding:12px 4px}
+.duaKolom{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:0 auto;padding:16px;align-items:start}
+.duaKolom h3{font-size:15px;margin-bottom:8px}
+.kolom{display:flex;flex-direction:column;gap:8px}
+.kolItem .thumb{width:100%;height:76px;border-radius:9px;margin-bottom:6px}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -202,15 +206,10 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
       <div class="bannerList" id="bannerList"></div>
     </div>
     <div id="isiDash" class="hidden">
-      <div class="dashWrap">
-        <div class="dashGrid">
-          <div class="dashCard emas"><b>🪙 <span id="dashKoin">0</span></b><small>Koin lu</small></div>
-          <div class="dashCard"><b><span id="dashTotal">0</span>/16</b><small>Item kekumpul</small></div>
-        </div>
-        <div class="rarityRow" id="dashRarity"></div>
-        <div id="dashProgress"></div>
+      <div class="duaKolom">
+        <div><h3>🖼️ Border <span id="jmlBorder"></span></h3><div class="kolom" id="kolBorder"></div></div>
+        <div><h3>🌄 Latar <span id="jmlLatar"></span></h3><div class="kolom" id="kolLatar"></div></div>
       </div>
-      <div class="koleksi"><h3>🎒 Item yang udah lu spin (<span id="kolJml">0</span>)</h3><div class="kolGrid" id="kolGrid"></div></div>
     </div>
   </div>
   <div id="spinPage" class="hidden">
@@ -426,6 +425,28 @@ const SPIN_DATA={
 Object.values(SPIN_DATA).forEach(d=>{
   d.items=d.items.map((it,i)=>({name:it[0],emoji:it[1],warna:it[2],rarity:URUTAN[i]}));
 });
+const bulat=(x,y,r,f,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`;
+const bentuk=(d,f,o=1)=>`<path d="${d}" fill="${f}" opacity="${o}"/>`;
+const bintang=Array.from({length:45},(_,i)=>bulat((i*97)%400,(i*53)%170,i%7?1:2,"#fff",.8)).join("");
+const awan=(x,y)=>bulat(x,y,22,"#fff",.9)+bulat(x+24,y-10,28,"#fff",.9)+bulat(x+52,y,20,"#fff",.9);
+const bukit=(a,b)=>bentuk("M0 210Q100 140 210 205T400 180V300H0Z",a)+bentuk("M0 255Q120 200 240 250T400 235V300H0Z",b);
+const gunung=(a,b)=>bentuk("M0 250L110 110L190 210L280 90L400 240V300H0Z",a)+bentuk("M110 110L85 142L110 135L135 143ZM280 90L250 130L280 120L308 126Z",b);
+const ombak=(a,b)=>bentuk("M0 190Q50 170 100 190T200 190T300 190T400 190V300H0Z",a)+bentuk("M0 235Q50 215 100 235T200 235T300 235T400 235V300H0Z",b);
+const PEMANDANGAN={
+  "Latar Langit":["#0369a1","#7dd3fc",awan(50,90)+awan(250,60)+awan(160,200)],
+  "Latar Rumput":["#38bdf8","#e0f2fe",bulat(320,60,30,"#fde047")+bukit("#4ade80","#15803d")],
+  "Latar Malam":["#020617","#312e81",bintang+bulat(310,65,32,"#fef9c3")+bukit("#1e1b4b","#09090b")],
+  "Latar Senja":["#7c2d92","#fb923c",bulat(200,185,55,"#fde047")+ombak("#9a3412","#431407")],
+  "Latar Salju":["#64748b","#e0f2fe",gunung("#475569","#fff")+bukit("#e2e8f0","#fff")+bintang],
+  "Latar Laut":["#7dd3fc","#e0f2fe",bulat(80,70,28,"#fef08a")+ombak("#0284c7","#075985")],
+  "Latar Aurora":["#020617","#0f3d4c",bintang+bentuk("M0 90Q100 20 200 100T400 60V130Q300 180 200 150T0 170Z","#4ade80",.55)+bentuk("M0 130Q120 70 230 140T400 110V160Q300 210 200 180T0 200Z","#a855f7",.45)+gunung("#0f172a","#cbd5e1")],
+  "Latar Antariksa":["#020617","#2e1065",bintang+bulat(270,110,55,"#7c3aed")+`<ellipse cx="270" cy="110" rx="95" ry="18" fill="none" stroke="#38bdf8" stroke-width="7" transform="rotate(-15 270 110)"/>`+bulat(90,220,24,"#f472b6")]
+};
+SPIN_DATA.latar.items.forEach(it=>{
+  const [atas,bawah,isi]=PEMANDANGAN[it.name];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${atas}"/><stop offset="1" stop-color="${bawah}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/>${isi}</svg>`;
+  it.warna=`url('data:image/svg+xml,${encodeURIComponent(svg)}') center/cover`;
+});
 const SPIN_POS=[[1,1],[1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[2,1]];
 let spinNow=null,lagiSpin=false;
 let koin=parseInt(localStorage.getItem("rinzeeKoin")||"1000");
@@ -447,7 +468,7 @@ function setSpinTab(tab){
 function simpanKoin(){
   localStorage.setItem("rinzeeKoin",koin);
   $("koinTxt").textContent=koin.toLocaleString("id-ID");
-  $("dashKoin").textContent=koin.toLocaleString("id-ID");
+  
 }
 function klaimHarian(){
   const hari=new Date().toDateString();
@@ -462,30 +483,21 @@ function cekKlaim(){
   $("klaimBtn").textContent=sudah?"Udah diklaim ✓":"Klaim +500";
 }
 function frameStyle(item){return `background:${item.warna};padding:4px`}
-function frameHTML(item){return `<span style="background:#120826;width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center">${item.emoji}</span>`}
-function renderDashboard(){
-  $("dashTotal").textContent=koleksi.length;
-  $("dashRarity").innerHTML=["Common","Rare","Epic","Legendary"].map(r=>`
-    <div class="b${r}"><b class="r${r}">${koleksi.filter(k=>k.rarity===r).length}</b>
-    <small class="r${r}">${r.toUpperCase()}</small></div>`).join("");
-  $("dashProgress").innerHTML=Object.values(SPIN_DATA).map(d=>{
-    const punya=d.items.filter(it=>koleksi.some(k=>k.name===it.name)).length;
-    return `<div class="progCard">
-      <div class="atas"><span>${d.label}</span><span>${punya}/8 ${punya===8?"🏆":""}</span></div>
-      <div class="progBar"><i style="width:${punya/8*100}%"></i></div>
-    </div>`;
-  }).join("");
+function frameHTML(item){if(jenisItem(item.name)==="latar")return "";return `<span style="background:#120826;width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center">${item.emoji}</span>`}
+function kartuItem(item){
+  const jenis=jenisItem(item.name),on=borderDipakai===item.name||latarDipakai===item.name;
+  return `<div class="kolItem b${item.rarity} ${on?'dipakai':''}">
+    <div class="${jenis==="latar"?"thumb":"frame"}" style="${frameStyle(item)}">${frameHTML(item)}</div>
+    ${item.name}<small class="r${item.rarity}">${item.rarity.toUpperCase()}</small>
+    <button class="pasangBtn ${on?'on':''}" onclick="pasang('${item.name}','${jenis}')">${on?"✓ Dipakai":"Pasang"}</button>
+  </div>`;
 }
 function renderKoleksi(){
-  $("kolJml").textContent=koleksi.length;
-  $("kolGrid").innerHTML=koleksi.length?koleksi.map((item,i)=>`
-    <div class="kolItem b${item.rarity} ${borderDipakai===item.name||latarDipakai===item.name?'dipakai':''}">
-      <div class="frame" style="${frameStyle(item)}">${frameHTML(item)}</div>
-      ${item.name}<small class="r${item.rarity}">${item.rarity.toUpperCase()}</small>
-      <button class="pasangBtn ${borderDipakai===item.name||latarDipakai===item.name?'on':''}" onclick="pasang('${item.name}','${jenisItem(item.name)}')">${borderDipakai===item.name||latarDipakai===item.name?"✓ Dipakai":"Pasang"}</button>
-    </div>`).join("")
-    :`<p style="grid-column:1/-1;color:var(--muted)">Belum punya item. Spin dulu sana 🎰</p>`;
-  renderDashboard();
+  [["border","Border"],["latar","Latar"]].forEach(([jenis,id])=>{
+    const list=koleksi.filter(k=>jenisItem(k.name)===jenis).map(k=>cariItem(k.name));
+    $("jml"+id).textContent=list.length+"/8";
+    $("kol"+id).innerHTML=list.length?list.map(kartuItem).join(""):`<p style="color:var(--muted)">Belum ada. Spin dulu 🎰</p>`;
+  });
 }
 function cariItem(nama){return Object.values(SPIN_DATA).flatMap(d=>d.items).find(it=>it.name===nama)}
 function terapkanAvatar(){
@@ -516,7 +528,7 @@ $("bannerList").innerHTML=Object.keys(SPIN_DATA).map(key=>{
   const d=SPIN_DATA[key],leg=d.items[7];
   return `<div class="banner">
     <div class="bimg" style="background:${leg.warna}">
-      <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${leg.emoji}</div>
+      <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${key==="latar"?"":leg.emoji}</div>
       <div class="btitle">${d.label}<br><small class="rLegendary">LEGENDARY: ${leg.name}</small></div>
     </div>
     <button onclick="bukaSpin('${key}')">SPIN • 100 🪙</button>
@@ -600,7 +612,7 @@ function tampilWin(item){
   document.querySelector(".winSub").innerHTML=
     `Kamu mendapatkan<br><b class="r${item.rarity}">${pesan}</b>`;
   document.querySelector(".winCard").innerHTML=
-    `<div class="winEmoji" style="background:${item.warna}">${item.emoji}</div>`;
+    `<div class="winEmoji" style="background:${item.warna};height:190px">${jenisItem(item.name)==="latar"?"":item.emoji}</div>`;
   $("winName").textContent=item.name;
   tombolMenang(item.name);
   const win=$("spinWin");
