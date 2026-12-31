@@ -220,6 +220,8 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 #ruang #chatBox{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px}
 #ruang #chatBox>:first-child{margin-top:auto}
 #ruang .chatInput{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.fotoRuang{flex:none;overflow:hidden}
+.fotoRuang img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -277,7 +279,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
     <div id="hasilUser"></div><div id="listTeman"></div>
   </div>
   <div id="ruang" hidden>
-    <div class="chatHead"><button class="kecil" onclick="tutupRuang()">←</button><b id="namaRuang"></b></div>
+    <div class="chatHead"><button class="kecil" onclick="tutupRuang()">←</button><div class="ava2 fotoRuang" id="fotoRuang"></div><b id="namaRuang"></b></div>
     <div id="chatBox"></div>
     <div class="chatInput"><input id="chatText" maxlength="500" placeholder="Ketik pesan..." onkeydown="if(event.key==='Enter')kirimChat()"><button onpointerdown="event.preventDefault()" onclick="kirimChat()">➤</button></div>
   </div>
@@ -930,10 +932,15 @@ window.tambahTeman = id => {
 window.terima = id => updateDoc(doc(db, "teman", pasangan(id)), { status: "teman" }).catch(gagal);
 window.hapusTeman = id => { if (confirm("Yakin hapus?")) deleteDoc(doc(db, "teman", pasangan(id))).catch(gagal); };
 window.tutupRuang = () => { stopPesan?.(); ruang = ""; $("ruang").hidden = true; $("daftarTeman").hidden = false; };
+function kepala(id) {
+  const o = orang[id] || {}, f = fotoAman(o.foto), nama = String(o.nama || "User");
+  $("namaRuang").textContent = nama;
+  $("fotoRuang").innerHTML = f ? `<img src="${f}" alt="">` : esc(nama[0].toUpperCase());
+}
 window.bukaRuang = id => {
   stopPesan?.(); ruang = pasangan(id);
   $("daftarTeman").hidden = true; $("ruang").hidden = false;
-  $("namaRuang").textContent = orang[id]?.nama || "User"; $("chatBox").innerHTML = "";
+  kepala(id); $("chatBox").innerHTML = "";
   stopPesan = onSnapshot(query(collection(db, "teman", ruang, "pesan"), orderBy("waktu", "desc"), limit(100)), snap => {
     $("chatBox").innerHTML = snap.docs.map(d => d.data()).reverse().map(m =>
       `<div class="bubble ${m.uid === aku() ? "me" : "them"}">${esc(String(m.teks))}<small>${m.waktu?.toDate ? m.waktu.toDate().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""}</small></div>`).join("");
@@ -958,7 +965,7 @@ onAuthStateChanged(auth, u => {
       pantauOrang[id] = onSnapshot(doc(db, "users", id), d => {
         if (!d.exists()) return;
         orang[id] = d.data(); gambarTeman();
-        if (ruang && ruang === pasangan(id)) $("namaRuang").textContent = orang[id].nama;
+        if (ruang && ruang === pasangan(id)) kepala(id);
       }, e => console.error(e));
     });
     if (ruang && !relasi.some(r => r.status === "teman" && pasangan(lain(r)) === ruang)) tutupRuang();
