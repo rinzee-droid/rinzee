@@ -186,6 +186,19 @@ body:has(#page-profile:not([style*="none"])) #btnSetting{display:block}
 #profFoto .kosong{grid-column:1/-1;aspect-ratio:auto}
 .kosong{color:var(--muted);font-size:13px;text-align:center}
 #page-profile{height:calc(100dvh - 156px);padding-bottom:40px}
+#search{display:none}
+#btnCari{display:none;background:none;border:0;font-size:22px;padding:4px 8px}
+body:has(#page-home:not([style*="none"])) #btnCari{display:block}
+#panelCari{position:fixed;inset:0;z-index:998;background:#06030a;display:flex;flex-direction:column}
+#panelCari[hidden]{display:none}
+#panelCari .bar{display:flex;gap:8px;padding:12px}
+#panelCari .bar button{background:none;border:0;color:#fff;font-size:22px}
+#cari{flex:1;min-width:0;padding:13px 16px;border-radius:999px;border:1px solid var(--line);background:#120826;color:#fff;outline:none}
+#hasilCari{overflow-y:auto;padding:0 12px 24px}
+#hasilCari h4{margin:14px 0 6px;color:var(--muted);font-size:13px}
+.hasil{display:flex;align-items:center;gap:12px;width:100%;padding:10px;margin-bottom:6px;border:0;border-radius:12px;background:#130828;color:#fff;text-align:left}
+.hasil img,.hasil span{width:44px;height:44px;border-radius:9px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#24104a}
+.hasil small{display:block;color:var(--muted)}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -197,7 +210,8 @@ body:has(#page-profile:not([style*="none"])) #btnSetting{display:block}
   <p class="loginFoot">Dengan masuk, kamu menyetujui ketentuan layanan Rinzee.<br>Kami tidak mengunggah atau menyebarkan konten media.<br><br>v5.3.0</p>
 </div>
 <div id="panelSetting" hidden onclick="if(event.target===this)bukaSetting(false)"><div class="isi"><h3>⚙️ Pengaturan</h3><button onclick="logout()">↩ Keluar</button><button onclick="bukaSetting(false)">Tutup</button></div></div>
-<header><h1>RIN<span>ZEE</span></h1><button id="btnSetting" aria-label="Pengaturan" onclick="bukaSetting(true)">⚙️</button></header>
+<div id="panelCari" hidden><div class="bar"><button onclick="tutupCari()" aria-label="Kembali">←</button><input id="cari" placeholder="Cari musik atau foto..." autocomplete="off" oninput="saran()"></div><div id="hasilCari"></div></div>
+<header><h1>RIN<span>ZEE</span></h1><button id="btnCari" aria-label="Cari" onclick="bukaCari()">🔍</button><button id="btnSetting" aria-label="Pengaturan" onclick="bukaSetting(true)">⚙️</button></header>
 <main>
 <section id="page-home">
 <div class="tabs">
@@ -680,7 +694,44 @@ function tampilWin(item){
 function tutupWin(){$("spinWin").classList.remove("show")}
 function spinLagi(){tutupWin();setTimeout(mulaiSpin,250)}
 simpanKoin();cekKlaim();renderKoleksi();
-$("search").oninput=renderAll;renderAll();
+function jarak(a,b){
+  const d=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+function skor(q,teks){
+  teks=teks.toLowerCase();
+  if(!q||teks.includes(q))return 0;
+  const kata=teks.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  let total=0;
+  for(const k of q.split(/\s+/).filter(Boolean)){
+    if(teks.includes(k))continue;
+    const batas=k.length>=7?2:k.length>=3?1:0;
+    const terbaik=Math.min(99,...kata.map(w=>Math.min(jarak(k,w),jarak(k,w.slice(0,k.length)))));
+    if(terbaik>batas)return 99;
+    total+=terbaik;
+  }
+  return total;
+}
+function saran(){
+  const q=$("cari").value.trim().toLowerCase();
+  const grup=[
+    ["🎵 Musik",musics.map((m,i)=>({i,judul:m.title,sub:m.artist,teks:m.title+" "+m.artist,aksi:"playSong"}))],
+    ["📸 Foto",photos.map((p,i)=>({i,judul:p.caption||"Foto "+(i+1),sub:"Foto",teks:p.caption||"foto",aksi:"openFoto",url:p.url}))]
+  ];
+  const html=grup.map(([nama,list])=>{
+    const hasil=list.map(x=>({...x,n:skor(q,x.teks)})).filter(x=>x.n<99).sort((a,b)=>a.n-b.n).slice(0,5);
+    return hasil.length?`<h4>${nama} (${hasil.length})</h4>`+hasil.map(x=>`<button class="hasil" onclick="tutupCari();${x.aksi}(${x.i})">${x.url?`<img src="${x.url}">`:"<span>🎵</span>"}<div><b>${esc(x.judul)}</b><small>${esc(x.sub)}</small></div></button>`).join(""):"";
+  }).join("");
+  $("hasilCari").innerHTML=html||`<p class="kosong">${musics.length||photos.length?"Tidak ketemu. Coba kata lain.":"Belum ada musik atau foto untuk dicari."}</p>`;
+}
+function bukaCari(){$("panelCari").hidden=false;$("cari").value="";saran();$("cari").focus()}
+function tutupCari(){$("panelCari").hidden=true}
+renderAll();
 </script>
 <script type="module">
 import { auth, googleProvider } from "./firebase.js?v=3";
