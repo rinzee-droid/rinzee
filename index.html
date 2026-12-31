@@ -295,6 +295,8 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
 <script>
 let musics=[],photos=[],nowPlaying=-1;
+const ADMIN_EMAIL="rifkimargana2@gmail.com";
+const isAdmin=()=>ADMIN_EMAIL!==""&&(window.emailLogin||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
 let userName=localStorage.getItem("rinzeeUser")||"";
 let mode="musik";
 const $=id=>document.getElementById(id);
@@ -376,7 +378,7 @@ function setMode(m){
 }
 function pilihUpload(){
   $("sheet").innerHTML=`<h2>Mau upload apa?</h2>
-  <button class="btn" onclick="closeModal();document.getElementById('fileMusik').click()">🎵 Musik<small>MP3 • WAV • OGG • M4A</small></button>
+  ${isAdmin()?`<button class="btn" onclick="kunciAdmin()">🎵 Musik<small>MP3 • WAV • OGG • M4A</small></button>`:""}
   <button class="btn ghost" onclick="closeModal();document.getElementById('fileFoto').click()">📸 Foto<small>Khusus JPG • PNG</small></button>`;
   $("modal").classList.add("open");
 }
@@ -387,7 +389,24 @@ function keHome(m){
   setMode(m);
 }
 const covers=[["🎵","linear-gradient(135deg,#7c3aed,#db2777)"],["🎧","linear-gradient(135deg,#2563eb,#7c3aed)"],["🌙","linear-gradient(135deg,#312e81,#a855f7)"],["🔥","linear-gradient(135deg,#dc2626,#f59e0b)"],["💜","linear-gradient(135deg,#a855f7,#ec4899)"],["⭐","linear-gradient(135deg,#0ea5e9,#6366f1)"]];
+function kunciAdmin(){
+  if(!isAdmin())return;
+  const baru=!localStorage.getItem("rinzeeSandiAdmin");
+  $("sheet").innerHTML=`<h2>${baru?"Buat sandi admin":"Masukkan sandi admin"}</h2>
+  <input id="sandiAdmin" type="password" placeholder="${baru?"Minimal 6 karakter":"Sandi"}" style="width:100%;padding:14px;margin:12px 0;border-radius:12px;border:1px solid var(--line);background:#120826;color:#fff">
+  <p id="salahSandi" style="color:#f87171;margin-bottom:8px"></p>
+  <button class="btn" onclick="cekSandi()">Lanjut pilih musik</button>`;
+}
+async function cekSandi(){
+  const v=$("sandiAdmin").value,lama=localStorage.getItem("rinzeeSandiAdmin");
+  if(!lama&&v.length<6){$("salahSandi").textContent="Sandi minimal 6 karakter.";return}
+  const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))).map(x=>x.toString(16).padStart(2,"0")).join("");
+  if(lama&&h!==lama){$("salahSandi").textContent="Sandi salah.";return}
+  if(!lama)localStorage.setItem("rinzeeSandiAdmin",h);
+  closeModal();$("fileMusik").click();
+}
 $("fileMusik").onchange=e=>{
+  if(!isAdmin())return;
   const f=e.target.files[0];if(!f)return;
   if(!boleh(f,[".mp3",".wav",".ogg",".m4a"])){tolak(f,"Musik di Rinzee khusus MP3, WAV, OGG, M4A.");e.target.value="";return}
   const judul=prompt("Judul lagunya apa?",f.name.replace(/\.(mp3|wav|ogg|m4a)$/i,""))||f.name;
@@ -442,7 +461,7 @@ function closeModal(){$("modal").classList.remove("open");$("sheet").innerHTML="
 function renderAll(){
   const q=$("search").value.toLowerCase();
   const songs=musics.map((m,i)=>({m,i})).filter(x=>(x.m.title+" "+x.m.artist).toLowerCase().includes(q));
-  $("listMusik").innerHTML=songs.length?songs.map(x=>songCard(x.m,x.i)).join(""):`<div class="empty">Belum ada musik 🎵<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎵 Musik (MP3/WAV/OGG/M4A)</div>`;
+  $("listMusik").innerHTML=songs.length?songs.map(x=>songCard(x.m,x.i)).join(""):`<div class="empty">Belum ada musik 🎵${isAdmin()?`<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 🎵 Musik (MP3/WAV/OGG/M4A)`:""}</div>`;
   const fotos=photos.map((p,i)=>({p,i})).filter(x=>x.p.caption.toLowerCase().includes(q));
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
   $("namaProfil").textContent=namaTampil();
@@ -735,7 +754,7 @@ renderAll();
 </script>
 <script type="module">
 import { auth, googleProvider } from "./firebase.js?v=3";
-import { signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 window.loginGoogle = async () => {
   try {
@@ -746,6 +765,7 @@ window.loginGoogle = async () => {
     alert("Login gagal: " + e.code);
   }
 };
+onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; renderAll(); });
 window.logoutGoogle = () => signOut(auth).catch(()=>{});
 
 </script></body></html>
