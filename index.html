@@ -170,6 +170,22 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
 .duaKolom h3{font-size:15px;margin-bottom:8px}
 .kolom{display:flex;flex-direction:column;gap:8px}
 .kolItem .thumb{width:100%;height:76px;border-radius:9px;margin-bottom:6px}
+header{display:flex;align-items:center;justify-content:space-between}
+#btnSetting{display:none;background:none;border:0;font-size:24px;padding:4px 8px}
+body:has(#page-profile:not([style*="none"])) #btnSetting{display:block}
+#panelSetting{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+#panelSetting[hidden]{display:none}
+#panelSetting .isi{width:100%;background:#12082a;border-radius:18px 18px 0 0;padding:20px}
+#panelSetting button{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;background:#24104a;color:#fff;font-weight:800}
+.dasbor{margin-top:14px;padding:12px;text-align:left;background:#130828;border:1px solid var(--line);border-radius:14px}
+.dasbor h3{font-size:15px;margin-bottom:8px}
+#profMusik{display:flex;flex-direction:column;gap:6px}
+#profFoto{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#profFoto>*{aspect-ratio:1;overflow:hidden}
+#profFoto img{width:100%;height:100%;object-fit:cover}
+#profFoto .kosong{grid-column:1/-1;aspect-ratio:auto}
+.kosong{color:var(--muted);font-size:13px;text-align:center}
+#page-profile{height:calc(100dvh - 156px);padding-bottom:40px}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -180,7 +196,8 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
   <button class="testerBtn" onclick="loginAs('rinzee-droid')">↪ Masuk sebagai Tester</button>
   <p class="loginFoot">Dengan masuk, kamu menyetujui ketentuan layanan Rinzee.<br>Kami tidak mengunggah atau menyebarkan konten media.<br><br>v5.3.0</p>
 </div>
-<header><h1>RIN<span>ZEE</span></h1></header>
+<div id="panelSetting" hidden onclick="if(event.target===this)bukaSetting(false)"><div class="isi"><h3>⚙️ Pengaturan</h3><button onclick="logout()">↩ Keluar</button><button onclick="bukaSetting(false)">Tutup</button></div></div>
+<header><h1>RIN<span>ZEE</span></h1><button id="btnSetting" aria-label="Pengaturan" onclick="bukaSetting(true)">⚙️</button></header>
 <main>
 <section id="page-home">
 <div class="tabs">
@@ -227,7 +244,8 @@ nav button.active{background:var(--purple);color:#fff;font-weight:800}
     <button onclick="kirimChat()">➤</button>
   </div>
 </section>
-<section id="page-profile" style="display:none"><div class="profile"><div class="ava" id="avaProfil">R</div><h2 style="margin-top:14px" id="namaProfil">rinzee-droid</h2><p>Owner of Rinzee 🗿</p><div style="display:flex;gap:8px;justify-content:center;margin:12px 0"><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="document.getElementById('fileAva').click()">📷 Ganti foto</button><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="gantiNama()">✏️ Ganti nama</button></div><input type="file" id="fileAva" accept="image/*" hidden onchange="gantiFoto(this)"><div class="stats"><div><b id="stMusik">0</b><small>Musik</small></div><div><b id="stFoto">0</b><small>Foto</small></div></div><button class="btn ghost" style="margin-top:24px" onclick="logout()">↩ Keluar</button></div></section>
+<section id="page-profile" style="display:none"><div class="profile"><div class="ava" id="avaProfil">R</div><h2 style="margin-top:14px" id="namaProfil">rinzee-droid</h2><p>Owner of Rinzee 🗿</p><div style="display:flex;gap:8px;justify-content:center;margin:12px 0"><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="document.getElementById('fileAva').click()">📷 Ganti foto</button><button class="pasangBtn" style="width:auto;padding:10px 16px" onclick="gantiNama()">✏️ Ganti nama</button></div><input type="file" id="fileAva" accept="image/*" hidden onchange="gantiFoto(this)"><div class="dasbor"><h3>🎵 Musik (<span id="stMusik">0</span>)</h3><div id="profMusik"></div></div>
+<div class="dasbor"><h3>📸 Foto (<span id="stFoto">0</span>)</h3><div id="profFoto"></div></div></div></section>
 </main>
 <div id="spinWin">
   <div class="winRays"></div>
@@ -293,7 +311,8 @@ function gantiFoto(input){
   img.src=url;
 }
 function loginAs(nama){userName=nama||"rinzee-droid";localStorage.setItem("rinzeeUser",userName);$("login").classList.add("hide");renderAll()}
-function logout(){localStorage.removeItem("rinzeeUser");localStorage.removeItem("rinzeePhoto");userName="";if(window.logoutGoogle)window.logoutGoogle();$("login").classList.remove("hide")}
+function bukaSetting(buka){$("panelSetting").hidden=!buka}
+function logout(){bukaSetting(false);localStorage.removeItem("rinzeeUser");localStorage.removeItem("rinzeePhoto");userName="";if(window.logoutGoogle)window.logoutGoogle();$("login").classList.remove("hide")}
 if(userName)$("login").classList.add("hide");
 const fmtViews=n=>n>=1000?(n/1000).toFixed(1).replace(".0","")+" rb":n;
 const fmtDur=s=>{if(!s||!isFinite(s))return"0:00";s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -414,6 +433,8 @@ function renderAll(){
   $("gridFoto").innerHTML=fotos.length?fotos.map(x=>fotoCard(x.p,x.i)).join(""):`<div class="empty" style="grid-column:1/-1">Belum ada foto 📸<br><br>Tekan tombol <b style="color:var(--violet)">+</b> ungu di tengah bawah,<br>pilih 📸 Foto (JPG/PNG)</div>`;
   $("namaProfil").textContent=namaTampil();
   terapkanAvatar();
+  $("profMusik").innerHTML=musics.length?musics.map(songCard).join(""):`<p class="kosong">Belum ada musik</p>`;
+  $("profFoto").innerHTML=photos.length?photos.map(fotoCard).join(""):`<p class="kosong">Belum ada foto</p>`;
   $("stMusik").textContent=musics.length;$("stFoto").textContent=photos.length;
 }
 function go(page,btn){
