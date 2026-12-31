@@ -206,7 +206,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
   <p class="sub2">Masuk untuk menyimpan riwayat, daftar tontonan, dan preferensimu di Rinzee.</p>
   <button class="googleBtn" onclick="loginGoogle()"><span class="gLogo">G</span> Lanjut dengan Google</button>
   <div class="atau">atau</div>
-  <button class="testerBtn" onclick="loginAs('rinzee-droid')">↪ Masuk sebagai Tester</button>
+  <button class="testerBtn" onclick="loginAs('rinzee-droid');pakaiAkun('tester','rinzee-droid')">↪ Masuk sebagai Tester</button>
   <p class="loginFoot">Dengan masuk, kamu menyetujui ketentuan layanan Rinzee.<br>Kami tidak mengunggah atau menyebarkan konten media.<br><br>v5.3.0</p>
 </div>
 <div id="panelSetting" hidden onclick="if(event.target===this)bukaSetting(false)"><div class="isi"><h3>⚙️ Pengaturan</h3><button onclick="logout()">↩ Keluar</button><button onclick="bukaSetting(false)">Tutup</button></div></div>
@@ -297,6 +297,24 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 let musics=[],photos=[],nowPlaying=-1;
 const ADMIN_EMAIL="rifkimargana2@gmail.com";
 const isAdmin=()=>ADMIN_EMAIL!==""&&(window.emailLogin||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+const AKUN=localStorage.getItem("rinzeeAkun")||"tester";
+const kunci=k=>k+":"+AKUN;
+function pakaiAkun(id,nama,email,foto){
+  if(email===ADMIN_EMAIL){ // data lama cuma dipindah ke akun admin
+    let pindah=false;
+    "Koin Koleksi Border Latar Klaim Nama FotoCustom".split(" ").forEach(n=>{
+      const lama=localStorage.getItem("rinzee"+n);
+      if(lama===null)return;
+      localStorage.setItem("rinzee"+n+":"+id,lama);localStorage.removeItem("rinzee"+n);pindah=true;
+    });
+    if(pindah&&id===AKUN){location.reload();return}
+  }
+  if(id===AKUN)return;
+  localStorage.setItem("rinzeeAkun",id);
+  localStorage.setItem("rinzeeUser",nama);
+  localStorage.setItem("rinzeePhoto",foto||"");
+  location.reload();
+}
 let userName=localStorage.getItem("rinzeeUser")||"";
 let mode="musik";
 const $=id=>document.getElementById(id);
@@ -304,11 +322,11 @@ const audio=$("audio");
 const boleh=(file,list)=>list.some(ext=>file.name.toLowerCase().endsWith(ext));
 function tolak(file,aturan){alert("Ditolak 🗿\n\n"+aturan+"\nFile lu: "+file.name)}
 function loginGoogle(){alert("Firebase lagi loading, tunggu bentar 🗿")}
-const namaTampil=()=>localStorage.getItem("rinzeeNama")||userName||"rinzee-droid";
+const namaTampil=()=>localStorage.getItem(kunci("rinzeeNama"))||userName||"rinzee-droid";
 function gantiNama(){
   const n=prompt("Nama baru:",namaTampil());
   if(!n||!n.trim())return;
-  localStorage.setItem("rinzeeNama",n.trim().slice(0,24));renderAll();
+  localStorage.setItem(kunci("rinzeeNama"),n.trim().slice(0,24));renderAll();
 }
 function gantiFoto(input){
   const file=input.files[0];input.value="";
@@ -319,7 +337,7 @@ function gantiFoto(input){
     c.width=c.height=320;
     c.getContext("2d").drawImage(img,(img.width-sisi)/2,(img.height-sisi)/2,sisi,sisi,0,0,320,320);
     URL.revokeObjectURL(url);
-    try{localStorage.setItem("rinzeeFotoCustom",c.toDataURL("image/jpeg",.85))}
+    try{localStorage.setItem(kunci("rinzeeFotoCustom"),c.toDataURL("image/jpeg",.85))}
     catch(e){alert("Penyimpanan penuh, foto belum tersimpan.");return}
     renderAll();
   };
@@ -431,7 +449,7 @@ function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><i
 function openFoto(i){
   const p=photos[i];
   $("sheet").innerHTML=`<div class="post">
-    <div class="head"><div class="ava2">${localStorage.getItem("rinzeeFotoCustom")?`<img src="${localStorage.getItem("rinzeeFotoCustom")}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(namaTampil()[0].toUpperCase())}</div><div><b>${esc(namaTampil())}</b><br><small>Rinzee • baru saja</small></div></div>
+    <div class="head"><div class="ava2">${localStorage.getItem(kunci("rinzeeFotoCustom"))?`<img src="${localStorage.getItem(kunci("rinzeeFotoCustom"))}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(namaTampil()[0].toUpperCase())}</div><div><b>${esc(namaTampil())}</b><br><small>Rinzee • baru saja</small></div></div>
     <img src="${p.url}">
     <div class="acts"><span style="flex:1"></span><button onclick="hapusFoto(${i})">🗑</button></div>
     <div class="cap"><b>${esc(namaTampil())}</b> ${esc(p.caption)}</div>
@@ -525,14 +543,14 @@ SPIN_DATA.latar.items.forEach(it=>{
 });
 const SPIN_POS=[[1,1],[1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[2,1]];
 let spinNow=null,lagiSpin=false;
-let koin=parseInt(localStorage.getItem("rinzeeKoin")||"1000");
-let koleksi=[];try{koleksi=JSON.parse(localStorage.getItem("rinzeeKoleksi")||"[]")}catch(e){}
-let borderDipakai=localStorage.getItem("rinzeeBorder")||"";
-let latarDipakai=localStorage.getItem("rinzeeLatar")||"";
+let koin=parseInt(localStorage.getItem(kunci("rinzeeKoin"))||"1000");
+let koleksi=[];try{koleksi=JSON.parse(localStorage.getItem(kunci("rinzeeKoleksi"))||"[]")}catch(e){}
+let borderDipakai=localStorage.getItem(kunci("rinzeeBorder"))||"";
+let latarDipakai=localStorage.getItem(kunci("rinzeeLatar"))||"";
 const BIAYA_SPIN=100;
 const jenisItem=nama=>nama.startsWith("Latar")?"latar":"border";
 koleksi=koleksi.filter(k=>Object.values(SPIN_DATA).some(d=>d.items.some(it=>it.name===k.name)));
-localStorage.setItem("rinzeeKoleksi",JSON.stringify(koleksi));
+localStorage.setItem(kunci("rinzeeKoleksi"),JSON.stringify(koleksi));
 function setSpinTab(tab){
   $("isiSpin").classList.toggle("hidden",tab!=="spin");
   $("isiDash").classList.toggle("hidden",tab!=="dash");
@@ -542,19 +560,19 @@ function setSpinTab(tab){
   $("page-fav").scrollTop=0;
 }
 function simpanKoin(){
-  localStorage.setItem("rinzeeKoin",koin);
+  localStorage.setItem(kunci("rinzeeKoin"),koin);
   $("koinTxt").textContent=koin.toLocaleString("id-ID");
   
 }
 function klaimHarian(){
   const hari=new Date().toDateString();
-  if(localStorage.getItem("rinzeeKlaim")===hari)return;
-  localStorage.setItem("rinzeeKlaim",hari);
+  if(localStorage.getItem(kunci("rinzeeKlaim"))===hari)return;
+  localStorage.setItem(kunci("rinzeeKlaim"),hari);
   koin+=500;simpanKoin();cekKlaim();
   alert("Dapet 500 koin 🪙 Gas spin!");
 }
 function cekKlaim(){
-  const sudah=localStorage.getItem("rinzeeKlaim")===new Date().toDateString();
+  const sudah=localStorage.getItem(kunci("rinzeeKlaim"))===new Date().toDateString();
   $("klaimBtn").disabled=sudah;
   $("klaimBtn").textContent=sudah?"Udah diklaim ✓":"Klaim +500";
 }
@@ -578,7 +596,7 @@ function renderKoleksi(){
 function cariItem(nama){return Object.values(SPIN_DATA).flatMap(d=>d.items).find(it=>it.name===nama)}
 function terapkanAvatar(){
   const ava=$("avaProfil"),b=cariItem(borderDipakai),l=cariItem(latarDipakai);
-  const foto=localStorage.getItem("rinzeeFotoCustom")||localStorage.getItem("rinzeePhoto");
+  const foto=localStorage.getItem(kunci("rinzeeFotoCustom"))||localStorage.getItem("rinzeePhoto");
   const isi=foto?`<img src="${foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(namaTampil()[0].toUpperCase());
   ava.style.background=b?b.warna:"";
   ava.style.padding=b?"7px":"";
@@ -588,8 +606,8 @@ function terapkanAvatar(){
   p.style.background=l?`linear-gradient(rgba(5,2,8,.15),var(--bg) 85%),${l.warna}`:"";
 }
 function pasang(nama,jenis){
-  if(jenis==="border"){borderDipakai=borderDipakai===nama?"":nama;localStorage.setItem("rinzeeBorder",borderDipakai)}
-  else{latarDipakai=latarDipakai===nama?"":nama;localStorage.setItem("rinzeeLatar",latarDipakai)}
+  if(jenis==="border"){borderDipakai=borderDipakai===nama?"":nama;localStorage.setItem(kunci("rinzeeBorder"),borderDipakai)}
+  else{latarDipakai=latarDipakai===nama?"":nama;localStorage.setItem(kunci("rinzeeLatar"),latarDipakai)}
   terapkanAvatar();renderKoleksi();tombolMenang(nama);
 }
 function tombolMenang(nama){
@@ -683,7 +701,7 @@ function tampilWin(item){
     pesan+=" • DUPLIKAT, DITUKAR "+refund+" 🪙";
   }else{
     koleksi.push(item);
-    localStorage.setItem("rinzeeKoleksi",JSON.stringify(koleksi));
+    localStorage.setItem(kunci("rinzeeKoleksi"),JSON.stringify(koleksi));
   }
   document.querySelector(".winSub").innerHTML=
     `Kamu mendapatkan<br><b class="r${item.rarity}">${pesan}</b>`;
@@ -765,7 +783,7 @@ window.loginGoogle = async () => {
     alert("Login gagal: " + e.code);
   }
 };
-onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; renderAll(); });
+onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; if (u) pakaiAkun(u.uid, u.displayName || u.email, window.emailLogin, u.photoURL); renderAll(); });
 window.logoutGoogle = () => signOut(auth).catch(()=>{});
 
 </script><script>setMode("foto")</script>
