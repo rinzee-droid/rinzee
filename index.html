@@ -238,7 +238,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
   <button class="testerBtn" onclick="loginAs('rinzee-droid');pakaiAkun('tester','rinzee-droid')">↪ Masuk sebagai Tester</button>
   <p class="loginFoot">Dengan masuk, kamu menyetujui ketentuan layanan Rinzee.<br>Kami tidak mengunggah atau menyebarkan konten media.<br><br>v5.3.0</p>
 </div>
-<div id="panelSetting" hidden onclick="if(event.target===this)bukaSetting(false)"><div class="isi"><h3>⚙️ Pengaturan</h3><button id="btnAturLatar" hidden onclick="bukaSetting(false);aturLatar()">🖼️ Ganti foto latar spin (admin)</button><button onclick="logout()">↩ Keluar</button><button onclick="bukaSetting(false)">Tutup</button></div></div>
+<div id="panelSetting" hidden onclick="if(event.target===this)bukaSetting(false)"><div class="isi"><h3>⚙️ Pengaturan</h3><button id="btnAturLatar" hidden onclick="bukaSetting(false);aturSlot('latar')">🖼️ Ganti foto latar spin (admin)</button><button id="btnAturBorder" hidden onclick="bukaSetting(false);aturSlot('border')">⭕ Ganti foto border spin (admin)</button><button onclick="logout()">↩ Keluar</button><button onclick="bukaSetting(false)">Tutup</button></div></div>
 <div id="panelCari" hidden><div class="bar"><button onclick="tutupCari()" aria-label="Kembali">←</button><input id="cari" placeholder="Cari musik atau foto..." autocomplete="off" oninput="saran()"></div><div id="hasilCari"></div></div>
 <header><h1>RIN<span>ZEE</span></h1><button id="btnCari" aria-label="Cari" onclick="bukaCari()">🔍</button><button id="btnSetting" aria-label="Pengaturan" onclick="bukaSetting(true)">⚙️</button></header>
 <main>
@@ -386,7 +386,7 @@ function gantiFoto(input){
   img.src=url;
 }
 function loginAs(nama){userName=nama||"rinzee-droid";localStorage.setItem("rinzeeUser",userName);$("login").classList.add("hide");renderAll()}
-function bukaSetting(buka){$("btnAturLatar").hidden=!isAdmin();$("panelSetting").hidden=!buka}
+function bukaSetting(buka){$("btnAturLatar").hidden=$("btnAturBorder").hidden=!isAdmin();$("panelSetting").hidden=!buka}
 function logout(){bukaSetting(false);localStorage.removeItem("rinzeeUser");localStorage.removeItem("rinzeePhoto");userName="";if(window.logoutGoogle)window.logoutGoogle();$("login").classList.remove("hide")}
 if(userName)$("login").classList.add("hide");
 const fmtViews=n=>n>=1000?(n/1000).toFixed(1).replace(".0","")+" rb":n;
@@ -594,7 +594,7 @@ let borderDipakai=localStorage.getItem(kunci("rinzeeBorder"))||"";
 let latarDipakai=localStorage.getItem(kunci("rinzeeLatar"))||"";
 const BIAYA_SPIN=100;
 const jenisItem=nama=>nama.startsWith("Latar")?"latar":"border";
-koleksi=koleksi.filter(k=>String(k.name).startsWith("Latar Foto ")||Object.values(SPIN_DATA).some(d=>d.items.some(it=>it.name===k.name)));
+koleksi=koleksi.filter(k=>String(k.name).match(/^(Latar|Border) Foto /)||Object.values(SPIN_DATA).some(d=>d.items.some(it=>it.name===k.name)));
 localStorage.setItem(kunci("rinzeeKoleksi"),JSON.stringify(koleksi));
 function setSpinTab(tab){
   $("isiSpin").classList.toggle("hidden",tab!=="spin");
@@ -634,7 +634,7 @@ function kartuItem(item){
 function renderKoleksi(){
   [["border","Border"],["latar","Latar"]].forEach(([jenis,id])=>{
     const list=koleksi.filter(k=>jenisItem(k.name)===jenis).map(k=>cariItem(k.name));
-    $("jml"+id).textContent=jenis==="latar"?list.length:list.length+"/8";
+    $("jml"+id).textContent=list.length;
     $("kol"+id).innerHTML=list.length?list.map(kartuItem).join(""):`<p style="color:var(--muted)">Belum ada. Spin dulu 🎰</p>`;
   });
 }
@@ -674,44 +674,46 @@ function gambarBanner(){$("bannerList").innerHTML=Object.keys(SPIN_DATA).map(key
   </div>`;
 }).join("");}
 gambarBanner();
-// foto latar pilihan admin, berlaku untuk semua user
-const latarAsli=SPIN_DATA.latar.items.map(it=>({...it}));
-let fotoLatar={};
-function pakaiFotoLatar(data){
-  fotoLatar=data;
-  latarAsli.forEach((asli,i)=>{
-    SPIN_DATA.latar.items[i]=data[i]?{...asli,name:"Latar Foto "+data[i].split("/").pop().split(".")[0].slice(-6),warna:`url('${data[i]}') center/cover`}:{...asli};
+// foto latar & border pilihan admin, berlaku untuk semua user
+const JUDUL={latar:"Latar",border:"Border"};
+const asliSlot={latar:SPIN_DATA.latar.items.map(it=>({...it})),border:SPIN_DATA.border.items.map(it=>({...it}))};
+const fotoSlot={latar:{},border:{}};
+function pakaiFoto(jenis,data){
+  fotoSlot[jenis]=data;
+  asliSlot[jenis].forEach((asli,i)=>{
+    SPIN_DATA[jenis].items[i]=data[i]?{...asli,name:JUDUL[jenis]+" Foto "+data[i].split("/").pop().split(".")[0].slice(-6),warna:`url('${data[i]}') center/cover`}:{...asli};
   });
-  if(spinNow===SPIN_DATA.latar&&!$("spinPage").classList.contains("hidden")&&!$("spinBtn")?.disabled)bukaSpin("latar");
   gambarBanner();renderKoleksi();renderAll();
-  if($("daftarLatar"))aturLatar();
+  if($("daftarSlot")?.dataset.jenis===jenis)aturSlot(jenis);
+  if(spinNow===SPIN_DATA[jenis]&&!$("spinPage").classList.contains("hidden")&&!$("spinBtn")?.disabled)bukaSpin(jenis);
 }
-function aturLatar(){
+function aturSlot(jenis){
   if(!isAdmin())return;
-  $("sheet").innerHTML=`<h2>🖼️ Foto latar spin</h2><div id="daftarLatar">${SPIN_DATA.latar.items.map((it,i)=>`
+  $("sheet").innerHTML=`<h2>🖼️ Foto ${JUDUL[jenis]} spin</h2><div id="daftarSlot" data-jenis="${jenis}">${SPIN_DATA[jenis].items.map((it,i)=>`
     <div class="slotLatar"><div style="background:${it.warna}"></div><b>${it.name}</b>
-    <label>Ganti<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="gantiLatar(${i},this)"></label>
-    ${fotoLatar[i]?`<button onclick="resetLatar(${i})">↺</button>`:""}</div>`).join("")}</div>
+    <label>Ganti<input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="gantiSlot('${jenis}',${i},this)"></label>
+    ${fotoSlot[jenis][i]?`<button onclick="resetSlot('${jenis}',${i})">↺</button>`:""}</div>`).join("")}</div>
     <button class="btn ghost" onclick="closeModal();document.getElementById('sheet').innerHTML=''">Tutup</button>`;
   $("modal").classList.add("open");
 }
-function gantiLatar(i,input){
+function gantiSlot(jenis,i,input){
   const f=input.files[0];input.value="";
-  if(f&&isAdmin())window.unggahLatar?.(i,f);
+  if(f&&isAdmin())window.unggahSlot?.(jenis,i,f);
 }
-function resetLatar(i){if(confirm("Kembalikan ke gambar asli?"))window.hapusLatar?.(i)}
+function resetSlot(jenis,i){if(confirm("Kembalikan ke gambar asli?"))window.hapusSlot?.(jenis,i)}
 async function gantiBanyak(input){
   const files=[...input.files].slice(0,8);input.value="";
-  if(!isAdmin()||!files.length||!window.unggahLatar)return;
+  if(!isAdmin()||!files.length||!window.unggahSlot)return;
+  const jenis=spinNow===SPIN_DATA.latar?"latar":"border";
   const label=$("btnFotoHarian").firstChild;
   for(let i=0;i<files.length;i++){
     label.textContent=`⏳ Mengunggah ${i+1}/${files.length}...`;
-    await window.unggahLatar(i,files[i]);
+    await window.unggahSlot(jenis,i,files[i]);
   }
   label.textContent="📷 Ganti foto hari ini (bisa 8 sekaligus)";
 }
 function bukaSpin(key){
-  $("btnFotoHarian").hidden=!(key==="latar"&&isAdmin());
+  $("btnFotoHarian").hidden=!isAdmin();
   spinNow=SPIN_DATA[key];
   $("spinHome").classList.add("hidden");
   $("spinPage").classList.remove("hidden");
@@ -1018,8 +1020,8 @@ onAuthStateChanged(auth, u => {
   }, e => { $("listTeman").innerHTML = `<p class="kosong">Gagal memuat teman (${esc(e.code)}). Cek Rules Firebase.</p>`; });
 });
 
-window.unggahLatar = async (i, file) => {
-  const judul = $("daftarLatar")?.previousElementSibling;
+window.unggahSlot = async (jenis, i, file) => {
+  const judul = $("daftarSlot")?.previousElementSibling;
   if (judul) judul.textContent = "⏳ Mengunggah...";
   try {
     const form = new FormData();
@@ -1028,21 +1030,21 @@ window.unggahLatar = async (i, file) => {
     const res = await fetch("https://api.cloudinary.com/v1_1/wnbpkup0/image/upload", { method: "POST", body: form });
     const hasil = await res.json();
     if (!res.ok) throw new Error(hasil.error?.message || res.status);
-    await setDoc(doc(db, "latar", String(i)), { url: hasil.secure_url });
+    await setDoc(doc(db, jenis, String(i)), { url: hasil.secure_url });
   } catch (e) {
-    alert("Gagal ganti latar: " + (e.code || e.message));
+    alert("Gagal ganti foto: " + (e.code || e.message));
   }
-  if (judul) judul.textContent = "🖼️ Foto latar spin";
+  if (judul) judul.textContent = "🖼️ Foto spin";
 };
-window.hapusLatar = i => deleteDoc(doc(db, "latar", String(i))).catch(e => alert("Gagal: " + e.code));
-onSnapshot(collection(db, "latar"), snap => {
+window.hapusSlot = (jenis, i) => deleteDoc(doc(db, jenis, String(i))).catch(e => alert("Gagal: " + e.code));
+["latar", "border"].forEach(jenis => onSnapshot(collection(db, jenis), snap => {
   const data = {};
   snap.docs.forEach(d => {
     const url = d.data().url;
     if (/^https:\/\/res\.cloudinary\.com\/wnbpkup0\/[\w.\/-]+$/.test(url)) data[d.id] = url;
   });
-  pakaiFotoLatar(data);
-}, e => console.error("Gagal memuat latar", e));
+  pakaiFoto(jenis, data);
+}, e => console.error("Gagal memuat " + jenis, e)));
 
 pantau("foto", list => { photos = list; });
 pantau("musik", list => {
