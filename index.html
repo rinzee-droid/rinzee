@@ -238,6 +238,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 #menuPesan button{display:block;width:100%;text-align:right;background:none;border:0;color:#c084fc;font-weight:800;font-size:15px;padding:13px 4px}
 #menuPesan button[hidden]{display:none}
 #chatBox .bubble{cursor:pointer}
+.tutupX{margin-left:auto;flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#33185e;color:#fff;font-size:18px;font-weight:800}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -504,7 +505,7 @@ function fotoCard(p,i){return `<article class="foto" onclick="openFoto(${i})"><i
 function openFoto(i){
   const p=photos[i];
   $("sheet").innerHTML=`<div class="post">
-    <div class="head"><div class="ava2">${esc((p.nama||"R")[0].toUpperCase())}</div><div><b>${esc(p.nama||"Rinzee")}</b><br><small>Rinzee</small></div></div>
+    <div class="head"><div class="ava2">${esc((p.nama||"R")[0].toUpperCase())}</div><div><b>${esc(p.nama||"Rinzee")}</b><br><small>Rinzee</small></div><button class="tutupX" aria-label="Tutup" onclick="closeModal()">✕</button></div>
     <img src="${p.url}">
     <div class="acts"><span style="flex:1"></span>${p.uid===window.uidLogin||isAdmin()?`<button onclick="hapusFoto(${i})">🗑</button>`:""}</div>
     <div class="cap"><b>${esc(p.nama||"Rinzee")}</b> ${esc(p.caption)}</div>
@@ -677,9 +678,9 @@ function tombolMenang(nama){
 function gambarBanner(){$("bannerList").innerHTML=Object.keys(SPIN_DATA).map(key=>{
   const d=SPIN_DATA[key],leg=d.items[7];
   return `<div class="banner">
-    <div class="bimg" style="background:${leg.warna}">
-      <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${key==="latar"?"":leg.emoji}</div>
-      <div class="btitle">${d.label}<br><small class="rLegendary">LEGENDARY: ${leg.name}</small></div>
+    <div class="bimg" style="background:${key==="latar"?"linear-gradient(135deg,#0ea5e9,#7c3aed 55%,#db2777)":"radial-gradient(circle at 50% 35%,#a855f7,#3b0764 55%,#0b0616)"}">
+      <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${key==="latar"?"🎁":"💫"}</div>
+      <div class="btitle">${d.label}<br><small class="rLegendary">8 hadiah • ada LEGENDARY</small></div>
     </div>
     <button onclick="bukaSpin('${key}')">SPIN • 100 🪙</button>
   </div>`;
@@ -781,6 +782,7 @@ function mulaiSpin(){
       setTimeout(()=>{
         tampilWin(spinNow.items[menang]);
         btn.disabled=false;lagiSpin=false;
+        bukaSpin(spinNow===SPIN_DATA.latar?"latar":"border"); // centang langsung muncul
       },700);
       return;
     }
