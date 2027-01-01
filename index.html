@@ -240,6 +240,12 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 #chatBox .bubble{cursor:pointer}
 .tutupX{margin-left:auto;flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#33185e;color:#fff;font-size:18px;font-weight:800}
 #panelSetting button[hidden]{display:none}
+#modeDownload{padding:8px 16px}
+#linkUnduh{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#120826;color:#fff;margin-bottom:10px;outline:none}
+#modeDownload .btn{width:100%;margin-bottom:8px}
+#statusUnduh{margin:8px 0;font-size:14px;text-align:center}
+#statusUnduh a{color:#c084fc;font-weight:800}
+#modeDownload small{display:block;text-align:center;color:var(--muted)}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -257,9 +263,17 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 <section id="page-home">
 <div class="tabs">
 <button id="tabFoto" class="active" onclick="setMode('foto')">📸 Foto</button>
-<button id="tabMusik" onclick="setMode('musik')">🎵 Musik</button>
+<button id="tabMusik" onclick="setMode('musik')">🎵 Musik</button><button id="tabDownload" onclick="setMode('download')">⬇️ Download</button>
 </div>
 <input id="search" placeholder="Cari di Rinzee...">
+<div id="modeDownload" style="display:none">
+  <input id="linkUnduh" type="url" placeholder="Tempel link TikTok, Facebook, atau Pinterest" autocomplete="off">
+  <button class="btn" onclick="unduh('hd')">🎬 Video HD</button>
+  <button class="btn ghost" onclick="unduh('biasa')">📹 Video biasa</button>
+  <button class="btn ghost" onclick="unduh('mp3')">🎵 Jadikan MP3</button>
+  <p id="statusUnduh"></p>
+  <small>Unduh hanya video milikmu atau yang sudah diizinkan pembuatnya.</small>
+</div>
 <div id="modeMusik"><div id="listMusik"></div></div>
 <div id="modeFoto" style="display:none"><div id="gridFoto"></div></div>
 </section>
@@ -1128,5 +1142,57 @@ function resetHarian(){
 resetHarian();
 setInterval(resetHarian,15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)resetHarian()});
+</script>
+<script>
+// isi alamat server cobalt milik sendiri untuk mengaktifkan Facebook & Pinterest
+const COBALT_URL="";
+const setModeLama=setMode;
+setMode=function(m){
+  setModeLama(m);
+  $("modeDownload").style.display=m==="download"?"block":"none";
+  $("tabDownload").classList.toggle("active",m==="download");
+};
+let lagiUnduh=false;
+async function cariLink(url,jenis){
+  const host=new URL(url).hostname;
+  const cocok=d=>host===d||host.endsWith("."+d);
+  if(cocok("tiktok.com")){
+    const r=await (await fetch("https://www.tikwm.com/api/?hd=1&url="+encodeURIComponent(url))).json();
+    if(r.code!==0)throw new Error(r.msg||"Video tidak ditemukan");
+    const d=r.data,l=jenis==="mp3"?d.music:jenis==="hd"?d.hdplay||d.play:d.play;
+    if(!l)throw new Error("File tidak tersedia");
+    return new URL(l,"https://www.tikwm.com").href;
+  }
+  const pin=/(^|\.)pinterest\.[a-z.]+$/.test(host)||cocok("pin.it");
+  if(!pin&&!cocok("facebook.com")&&!cocok("fb.watch"))throw new Error("Link harus dari TikTok, Facebook, atau Pinterest");
+  if(!COBALT_URL)throw new Error("Download Facebook dan Pinterest belum aktif");
+  const r=await (await fetch(COBALT_URL,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},
+    body:JSON.stringify({url,downloadMode:jenis==="mp3"?"audio":"auto",videoQuality:jenis==="hd"?"max":"480"})})).json();
+  if(!r.url)throw new Error(r.error?.code||"Gagal memproses link");
+  return r.url;
+}
+async function unduh(jenis){
+  const st=$("statusUnduh"),url=$("linkUnduh").value.trim();
+  if(lagiUnduh)return;
+  if(!/^https?:\/\/\S+$/i.test(url)){st.textContent="Tempel link videonya dulu.";return}
+  lagiUnduh=true;st.textContent="⏳ Memproses...";
+  try{
+    const link=await cariLink(url,jenis);
+    if(!/^https?:\/\//i.test(link))throw new Error("Link hasil tidak valid");
+    const nama="rinzee-"+Date.now()+(jenis==="mp3"?".mp3":".mp4");
+    try{
+      const res=await fetch(link);if(!res.ok)throw 0;
+      const a=document.createElement("a");a.href=URL.createObjectURL(await res.blob());a.download=nama;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      st.textContent="✅ Tersimpan di folder Download.";
+    }catch(e){
+      st.innerHTML="";const a=document.createElement("a");
+      a.href=link;a.target="_blank";a.rel="noopener";a.textContent="⬇️ Ketuk di sini untuk membuka file, lalu simpan";
+      st.appendChild(a);
+    }
+  }catch(e){st.textContent="❌ "+(e.message==="Failed to fetch"?"Server download tidak bisa dihubungi.":e.message)}
+  lagiUnduh=false;
+}
 </script>
 </body></html>
