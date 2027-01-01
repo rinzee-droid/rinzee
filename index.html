@@ -231,6 +231,13 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 #page-profile.adaLatar{min-height:calc(100dvh - 156px)}
 #page-profile.adaLatar .dasbor{background:rgba(19,8,40,.65)}
 #page-profile.adaLatar .profile{background:transparent;text-shadow:0 1px 6px #000}
+#menuPesan{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+#menuPesan[hidden]{display:none}
+#menuPesan>div{width:100%;max-width:320px;background:#16102a;border-radius:20px;padding:18px}
+#menuPesan p{color:var(--muted);margin-bottom:10px}
+#menuPesan button{display:block;width:100%;text-align:right;background:none;border:0;color:#c084fc;font-weight:800;font-size:15px;padding:13px 4px}
+#menuPesan button[hidden]{display:none}
+#chatBox .bubble{cursor:pointer}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -982,20 +989,49 @@ window.tambahTeman = id => {
 };
 window.terima = id => updateDoc(doc(db, "teman", pasangan(id)), { status: "teman" }).catch(gagal);
 window.hapusTeman = id => { if (confirm("Yakin hapus?")) deleteDoc(doc(db, "teman", pasangan(id))).catch(gagal); };
-window.tutupRuang = () => { stopPesan?.(); ruang = ""; $("ruang").hidden = true; $("daftarTeman").hidden = false; };
+window.tutupRuang = () => { const m = $("menuPesan"); if (m) m.hidden = true; stopPesan?.(); ruang = ""; $("ruang").hidden = true; $("daftarTeman").hidden = false; };
 function kepala(id) {
   const o = orang[id] || {}, f = fotoAman(o.foto), nama = String(o.nama || "User");
   $("namaRuang").textContent = nama;
   $("fotoRuang").innerHTML = f ? `<img src="${f}" alt="">` : esc(nama[0].toUpperCase());
 }
+let pesanRuang = [], pilihPesan = "";
+const kunciSembunyi = () => kunci("rinzeeSembunyi");
+const disembunyikan = () => { try { return JSON.parse(localStorage.getItem(kunciSembunyi())) || []; } catch (e) { return []; } };
+function gambarPesan() {
+  const sembunyi = disembunyikan();
+  $("chatBox").innerHTML = pesanRuang.filter(m => !sembunyi.includes(m.id)).map(m =>
+    `<div class="bubble ${m.uid === aku() ? "me" : "them"}" data-id="${esc(m.id)}">${esc(String(m.teks))}<small>${m.waktu?.toDate ? m.waktu.toDate().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""}</small></div>`).join("");
+  $("chatBox").scrollTop = $("chatBox").scrollHeight;
+}
+const menu = document.createElement("div");
+menu.id = "menuPesan"; menu.hidden = true;
+menu.innerHTML = `<div><p>Hapus pesan?</p><button data-aksi="semua">Hapus untuk semua orang</button><button data-aksi="saya">Hapus untuk saya</button><button data-aksi="batal">Batal</button></div>`;
+document.body.appendChild(menu);
+$("chatBox").addEventListener("click", e => {
+  const b = e.target.closest(".bubble[data-id]");
+  if (!b) return;
+  pilihPesan = b.dataset.id;
+  menu.querySelector('[data-aksi="semua"]').hidden = !b.classList.contains("me");
+  menu.hidden = false;
+});
+menu.addEventListener("click", e => {
+  const aksi = e.target.dataset.aksi;
+  if (!aksi && e.target !== menu) return;
+  menu.hidden = true;
+  if (aksi === "semua") deleteDoc(doc(db, "teman", ruang, "pesan", pilihPesan)).catch(gagal);
+  if (aksi === "saya") {
+    localStorage.setItem(kunciSembunyi(), JSON.stringify([...disembunyikan(), pilihPesan].slice(-500)));
+    gambarPesan();
+  }
+});
 window.bukaRuang = id => {
   stopPesan?.(); ruang = pasangan(id);
   $("daftarTeman").hidden = true; $("ruang").hidden = false;
   kepala(id); $("chatBox").innerHTML = "";
   stopPesan = onSnapshot(query(collection(db, "teman", ruang, "pesan"), orderBy("waktu", "desc"), limit(100)), snap => {
-    $("chatBox").innerHTML = snap.docs.map(d => d.data()).reverse().map(m =>
-      `<div class="bubble ${m.uid === aku() ? "me" : "them"}">${esc(String(m.teks))}<small>${m.waktu?.toDate ? m.waktu.toDate().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""}</small></div>`).join("");
-    $("chatBox").scrollTop = $("chatBox").scrollHeight;
+    pesanRuang = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+    gambarPesan();
   }, gagal);
 };
 window.kirimChat = () => {
