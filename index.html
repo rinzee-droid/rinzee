@@ -244,6 +244,12 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 .banner{position:relative}
 .aturSampul{position:absolute;top:8px;right:8px;z-index:5;display:flex;gap:6px}
 .aturSampul label,.aturSampul button{border:0;border-radius:999px;padding:8px 12px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:800}
+.spinGrid{grid-template-columns:repeat(4,1fr);gap:6px;width:min(94vw,400px)}
+#spinBtn{grid-column:2/4;grid-row:2/4}
+.cell span{font-size:9px}
+.cell .frame{inset:16px 8px 20px;font-size:24px}
+#btnReset{display:block;margin:0 auto 8px;border:0;border-radius:999px;padding:8px 14px;background:#dc2626;color:#fff;font-size:12px;font-weight:800}
+#btnReset[hidden]{display:none}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -291,7 +297,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
   <div id="spinPage" class="hidden">
     <button class="spinBack" onclick="tutupSpin()">← Kembali</button>
     <div class="spinTitle" id="spinTitle"></div>
-    <label id="btnFotoHarian" hidden>📷 Ganti foto/GIF hari ini (maks 8)<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onchange="gantiBanyak(this)"></label>
+    <button id="btnReset" hidden onclick="resetCentang()">🔄 Reset centang</button><label id="btnFotoHarian" hidden>📷 Ganti foto/GIF hari ini (maks 12)<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onchange="gantiBanyak(this)"></label>
     <div class="spinWrap"><div class="spinGrid" id="spinGrid"></div></div>
     <p id="spinLoading"></p>
   </div>
@@ -560,20 +566,23 @@ const RARITY={
   Epic:{peluang:12,refund:150},
   Legendary:{peluang:3,refund:400}
 };
-const URUTAN=["Common","Common","Common","Common","Rare","Rare","Epic","Legendary"];
+const URUTAN=["Common","Common","Common","Common","Rare","Rare","Epic","Legendary","Common","Rare","Epic","Legendary"];
 const SPIN_DATA={
   border:{label:"🖼️ Border Profil",title:"BORDER PROFIL",items:[
     ["Border Abu","⚪","#64748b"],["Border Biru","🔵","#2563eb"],
     ["Border Hijau","🟢","#16a34a"],["Border Pink","🩷","#ec4899"],
     ["Border Es","❄️","#38bdf8"],["Border Api","🔥","#f97316"],
     ["Border Galaxy","🌌","linear-gradient(135deg,#7c3aed,#ec4899)"],
-    ["Border Emas Sultan","👑","linear-gradient(135deg,#f59e0b,#fde68a,#b45309)"]]},
+    ["Border Emas Sultan","👑","linear-gradient(135deg,#f59e0b,#fde68a,#b45309)"],
+    ["Border Coklat","🟤","#92400e"],["Border Petir","⚡","#eab308"],
+    ["Border Sakura","🌸","linear-gradient(135deg,#f9a8d4,#fff1f2,#db2777)"],["Border Naga","🐉","linear-gradient(135deg,#dc2626,#f59e0b,#7f1d1d)"]]},
   latar:{label:"🌄 Latar Profil",title:"LATAR PROFIL",items:[
     ["Latar Langit","☁️","#0ea5e9"],["Latar Rumput","🌿","#22c55e"],
     ["Latar Malam","🌙","#1e1b4b"],["Latar Senja","🌇","#f97316"],
     ["Latar Salju","⛄","#bae6fd"],["Latar Laut","🌊","#0369a1"],
     ["Latar Aurora","🌈","linear-gradient(135deg,#22c55e,#38bdf8,#a855f7)"],
-    ["Latar Antariksa","🚀","linear-gradient(135deg,#020617,#7c3aed,#38bdf8)"]]}
+    ["Latar Antariksa","🚀","linear-gradient(135deg,#020617,#7c3aed,#38bdf8)"],
+    ["Latar Gurun","🌵","#d97706"],["Latar Hutan","🌲","#166534"],["Latar Lava","🌋","#b91c1c"],["Latar Pelangi","🦄","#a855f7"]]}
 };
 Object.values(SPIN_DATA).forEach(d=>{
   d.items=d.items.map((it,i)=>({name:it[0],emoji:it[1],warna:it[2],rarity:URUTAN[i]}));
@@ -586,6 +595,10 @@ const bukit=(a,b)=>bentuk("M0 210Q100 140 210 205T400 180V300H0Z",a)+bentuk("M0 
 const gunung=(a,b)=>bentuk("M0 250L110 110L190 210L280 90L400 240V300H0Z",a)+bentuk("M110 110L85 142L110 135L135 143ZM280 90L250 130L280 120L308 126Z",b);
 const ombak=(a,b)=>bentuk("M0 190Q50 170 100 190T200 190T300 190T400 190V300H0Z",a)+bentuk("M0 235Q50 215 100 235T200 235T300 235T400 235V300H0Z",b);
 const PEMANDANGAN={
+  "Latar Gurun":["#f59e0b","#fef3c7",bulat(300,65,32,"#fff7ed")+bukit("#d97706","#92400e")],
+  "Latar Hutan":["#064e3b","#a7f3d0",gunung("#166534","#bbf7d0")+bukit("#14532d","#052e16")],
+  "Latar Lava":["#18181b","#7f1d1d",gunung("#27272a","#f97316")+ombak("#dc2626","#f97316")],
+  "Latar Pelangi":["#38bdf8","#fbcfe8",["#ef4444","#facc15","#22c55e","#3b82f6","#a855f7"].map((c,i)=>`<circle cx="200" cy="270" r="${190-i*18}" fill="none" stroke="${c}" stroke-width="18"/>`).join("")+awan(20,250)+awan(310,250)],
   "Latar Langit":["#0369a1","#7dd3fc",awan(50,90)+awan(250,60)+awan(160,200)],
   "Latar Rumput":["#38bdf8","#e0f2fe",bulat(320,60,30,"#fde047")+bukit("#4ade80","#15803d")],
   "Latar Malam":["#020617","#312e81",bintang+bulat(310,65,32,"#fef9c3")+bukit("#1e1b4b","#09090b")],
@@ -600,7 +613,8 @@ SPIN_DATA.latar.items.forEach(it=>{
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${atas}"/><stop offset="1" stop-color="${bawah}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/>${isi}</svg>`;
   it.warna=`url('data:image/svg+xml,${encodeURIComponent(svg)}') center/cover`;
 });
-const SPIN_POS=[[1,1],[1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[2,1]];
+const SPIN_POS=[[1,2],[1,4],[3,4],[4,3],[1,3],[4,2],[2,4],[1,1],[4,1],[2,1],[3,1],[4,4]];
+const PUTAR=[7,0,4,1,6,2,11,3,5,8,10,9]; // urutan lampu searah jarum jam
 let spinNow=null,lagiSpin=false;
 let koin=parseInt(localStorage.getItem(kunci("rinzeeKoin"))||"1000");
 let koleksi=[];try{koleksi=JSON.parse(localStorage.getItem(kunci("rinzeeKoleksi"))||"[]")}catch(e){}
@@ -684,7 +698,7 @@ function gambarBanner(){$("bannerList").innerHTML=Object.keys(SPIN_DATA).map(key
     <div class="bimg" style="background:${sampul?`url('${sampul}') center/cover`:key==="latar"?"linear-gradient(135deg,#0ea5e9,#7c3aed 55%,#db2777)":"radial-gradient(circle at 50% 35%,#a855f7,#3b0764 55%,#0b0616)"}">
       <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${sampul?"":key==="latar"?"🎁":"💫"}</div>
       ${isAdmin()?`<div class="aturSampul"><label>🎨 Ganti gambar<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onchange="gantiSlot('${key}','sampul',this)"></label>${sampul?`<button onclick="resetSlot('${key}','sampul')">↺</button>`:""}</div>`:""}
-      <div class="btitle">${d.label}<br><small class="rLegendary">8 hadiah • ada LEGENDARY</small></div>
+      <div class="btitle">${d.label}<br><small class="rLegendary">12 hadiah • ada LEGENDARY</small></div>
     </div>
     <button onclick="bukaSpin('${key}')">SPIN • 100 🪙</button>
   </div>`;
@@ -696,6 +710,7 @@ const asliSlot={latar:SPIN_DATA.latar.items.map(it=>({...it})),border:SPIN_DATA.
 const fotoSlot={latar:{},border:{}};
 function pakaiFoto(jenis,data){
   fotoSlot[jenis]=data;
+  (window.rondeSpin=window.rondeSpin||{})[jenis]=data.reset||0;
   (window.sampulSpin=window.sampulSpin||{})[jenis]=data.sampul;
   asliSlot[jenis].forEach((asli,i)=>{
     SPIN_DATA[jenis].items[i]=data[i]?{...asli,name:JUDUL[jenis]+" Foto "+data[i].split("/").pop().split(".")[0].slice(-6),warna:`url('${data[i]}') center/cover`}:{...asli};
@@ -719,7 +734,7 @@ function gantiSlot(jenis,i,input){
 }
 function resetSlot(jenis,i){if(confirm("Kembalikan ke gambar asli?"))window.hapusSlot?.(jenis,i)}
 async function gantiBanyak(input){
-  const files=[...input.files].slice(0,8);input.value="";
+  const files=[...input.files].slice(0,12);input.value="";
   if(!isAdmin()||!files.length||!window.unggahSlot)return;
   const jenis=spinNow===SPIN_DATA.latar?"latar":"border";
   const label=$("btnFotoHarian").firstChild;
@@ -727,9 +742,15 @@ async function gantiBanyak(input){
     label.textContent=`⏳ Mengunggah ${i+1}/${files.length}...`;
     await window.unggahSlot(jenis,i,files[i]);
   }
-  label.textContent="📷 Ganti foto/GIF hari ini (maks 8)";
+  label.textContent="📷 Ganti foto/GIF hari ini (maks 12)";
+}
+const rondeSkrg=nama=>window.rondeSpin?.[jenisItem(nama)]||0;
+function resetCentang(){
+  const jenis=spinNow===SPIN_DATA.latar?"latar":"border";
+  if(isAdmin()&&confirm("Reset centang "+jenis+" untuk SEMUA user? Koleksi tetap aman."))window.resetRonde?.(jenis);
 }
 function bukaSpin(key){
+  $("btnReset").hidden=!isAdmin();
   $("btnFotoHarian").hidden=!isAdmin();
   spinNow=SPIN_DATA[key];
   $("spinHome").classList.add("hidden");
@@ -737,7 +758,7 @@ function bukaSpin(key){
   $("spinTitle").textContent=spinNow.title;
   $("spinGrid").innerHTML=
     spinNow.items.map((item,i)=>{
-      const punya=koleksi.some(k=>k.name===item.name);
+      const punya=koleksi.some(k=>k.name===item.name&&(k.ronde||0)===rondeSkrg(item.name));
       return `<div class="cell b${item.rarity} ${punya?'punya':''}" data-idx="${i}" style="grid-row:${SPIN_POS[i][0]};grid-column:${SPIN_POS[i][1]}">
         <div class="rar r${item.rarity}">${item.rarity.toUpperCase()}</div>
         <div class="frame" style="${frameStyle(item)}">${frameHTML(item)}</div>
@@ -777,11 +798,11 @@ function mulaiSpin(){
     .sort((a,b)=>a.dataset.idx-b.dataset.idx);
   cells.forEach(c=>c.classList.remove("active","winner"));
   const menang=pilihMenang();
-  const total=8*4+menang;
+  const total=12*3+PUTAR.indexOf(menang);
   let step=0;
   (function jalan(){
     cells.forEach(c=>c.classList.remove("active"));
-    cells[step%8].classList.add("active");
+    cells[PUTAR[step%12]].classList.add("active");
     if(step>=total){
       cells[menang].classList.add("winner");
       setTimeout(()=>{
@@ -796,14 +817,15 @@ function mulaiSpin(){
   })();
 }
 function tampilWin(item){
-  const duplikat=koleksi.some(k=>k.name===item.name);
+  const lama=koleksi.find(k=>k.name===item.name),ronde=rondeSkrg(item.name);
+  const duplikat=!!lama&&(lama.ronde||0)===ronde;
   let pesan=item.rarity.toUpperCase();
   if(duplikat){
     const refund=RARITY[item.rarity].refund;
     koin+=refund;simpanKoin();
     pesan+=" • DUPLIKAT, DITUKAR "+refund+" 🪙";
   }else{
-    koleksi.push({...item});
+    if(lama)lama.ronde=ronde;else koleksi.push({...item,ronde});
     localStorage.setItem(kunci("rinzeeKoleksi"),JSON.stringify(koleksi));
   }
   document.querySelector(".winSub").innerHTML=
@@ -1083,11 +1105,13 @@ window.unggahSlot = async (jenis, i, file) => {
   }
   if (judul) judul.textContent = "🖼️ Foto spin";
 };
+window.resetRonde = jenis => setDoc(doc(db, jenis, "reset"), { url: "https://res.cloudinary.com/wnbpkup0/reset", waktu: Date.now() }).catch(e => alert("Gagal reset: " + e.code));
 window.hapusSlot = (jenis, i) => deleteDoc(doc(db, jenis, String(i))).catch(e => alert("Gagal: " + e.code));
 ["latar", "border"].forEach(jenis => onSnapshot(collection(db, jenis), snap => {
   const data = {};
   snap.docs.forEach(d => {
     const url = d.data().url;
+    if (d.id === "reset") { data.reset = Number(d.data().waktu) || 0; return; }
     if (/^https:\/\/res\.cloudinary\.com\/wnbpkup0\/[\w.\/-]+$/.test(url)) data[d.id] = url;
   });
   pakaiFoto(jenis, data);
