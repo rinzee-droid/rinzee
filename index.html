@@ -240,6 +240,10 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 #chatBox .bubble{cursor:pointer}
 .tutupX{margin-left:auto;flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#33185e;color:#fff;font-size:18px;font-weight:800}
 #panelSetting button[hidden]{display:none}
+#page-profile .dasbor{display:none}
+.banner{position:relative}
+.aturSampul{position:absolute;top:8px;right:8px;z-index:5;display:flex;gap:6px}
+.aturSampul label,.aturSampul button{border:0;border-radius:999px;padding:8px 12px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:800}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -331,9 +335,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 <input type="file" id="fileMusik" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" hidden>
 <input type="file" id="fileFoto" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
 <nav>
-<button class="active" onclick="go('home',this)"><span>🏠</span>Home</button>
 <button onclick="go('fav',this)"><span>🎰</span>Spin</button>
-<button id="uploadBtn" onclick="pilihUpload()">+</button>
 <button onclick="go('chat',this)"><span>💬</span>Chat</button>
 <button onclick="go('profile',this)"><span>👤</span>Profil</button>
 </nav>
@@ -677,10 +679,11 @@ function tombolMenang(nama){
   $("winPasangLatar").onclick=()=>pasang(nama,"latar");
 }
 function gambarBanner(){$("bannerList").innerHTML=Object.keys(SPIN_DATA).map(key=>{
-  const d=SPIN_DATA[key],leg=d.items[7];
+  const d=SPIN_DATA[key],leg=d.items[7],sampul=window.sampulSpin?.[key];
   return `<div class="banner">
-    <div class="bimg" style="background:${key==="latar"?"linear-gradient(135deg,#0ea5e9,#7c3aed 55%,#db2777)":"radial-gradient(circle at 50% 35%,#a855f7,#3b0764 55%,#0b0616)"}">
-      <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${key==="latar"?"🎁":"💫"}</div>
+    <div class="bimg" style="background:${sampul?`url('${sampul}') center/cover`:key==="latar"?"linear-gradient(135deg,#0ea5e9,#7c3aed 55%,#db2777)":"radial-gradient(circle at 50% 35%,#a855f7,#3b0764 55%,#0b0616)"}">
+      <div style="aspect-ratio:16/6;display:flex;align-items:center;justify-content:center;font-size:72px">${sampul?"":key==="latar"?"🎁":"💫"}</div>
+      ${isAdmin()?`<div class="aturSampul"><label>🎨 Ganti gambar<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onchange="gantiSlot('${key}','sampul',this)"></label>${sampul?`<button onclick="resetSlot('${key}','sampul')">↺</button>`:""}</div>`:""}
       <div class="btitle">${d.label}<br><small class="rLegendary">8 hadiah • ada LEGENDARY</small></div>
     </div>
     <button onclick="bukaSpin('${key}')">SPIN • 100 🪙</button>
@@ -693,6 +696,7 @@ const asliSlot={latar:SPIN_DATA.latar.items.map(it=>({...it})),border:SPIN_DATA.
 const fotoSlot={latar:{},border:{}};
 function pakaiFoto(jenis,data){
   fotoSlot[jenis]=data;
+  (window.sampulSpin=window.sampulSpin||{})[jenis]=data.sampul;
   asliSlot[jenis].forEach((asli,i)=>{
     SPIN_DATA[jenis].items[i]=data[i]?{...asli,name:JUDUL[jenis]+" Foto "+data[i].split("/").pop().split(".")[0].slice(-6),warna:`url('${data[i]}') center/cover`}:{...asli};
   });
@@ -883,7 +887,7 @@ window.loginGoogle = async () => {
     alert("Login gagal: " + e.code);
   }
 };
-onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; window.uidLogin = u ? u.uid : ""; if (u) pakaiAkun(u.uid, u.displayName || u.email, window.emailLogin, u.photoURL); renderAll(); });
+onAuthStateChanged(auth, u => { window.emailLogin = u && u.emailVerified ? u.email : ""; window.uidLogin = u ? u.uid : ""; gambarBanner(); if (u) pakaiAkun(u.uid, u.displayName || u.email, window.emailLogin, u.photoURL); renderAll(); });
 window.logoutGoogle = () => signOut(auth).catch(()=>{});
 
 window.unggah = async (file, jenis, data) => {
@@ -1089,15 +1093,6 @@ window.hapusSlot = (jenis, i) => deleteDoc(doc(db, jenis, String(i))).catch(e =>
   pakaiFoto(jenis, data);
 }, e => console.error("Gagal memuat " + jenis, e)));
 
-pantau("foto", list => { photos = list; });
-pantau("musik", list => {
-  const main = musics[nowPlaying]?.id;
-  musics = list.map((m, i) => {
-    const c = covers[(list.length - 1 - i) % covers.length];
-    return { id: m.id, title: m.judul, artist: m.artis, url: m.url, icon: c[0], bg: c[1], plays: 0, dur: m.durasi ? fmtDur(m.durasi) : "" };
-  });
-  if (main) { nowPlaying = musics.findIndex(m => m.id === main); if (nowPlaying < 0) stopSong(); }
-});
 
 </script><script>setMode("foto")</script>
 <script>
@@ -1114,19 +1109,7 @@ window.visualViewport?.addEventListener("scroll",pasRuang);
 pasRuang();
 </script>
 <script>
-// koleksi spin direset tiap ganti hari (00:00 jam HP); yang sedang dipakai tetap disimpan
-function resetHarian(){
-  const hari=new Date().toDateString(),terakhir=localStorage.getItem(kunci("rinzeeHari"));
-  if(terakhir===hari||$("spinBtn")?.disabled)return;
-  localStorage.setItem(kunci("rinzeeHari"),hari);
-  if(!terakhir)return;
-  koleksi=koleksi.filter(k=>k.name===borderDipakai||k.name===latarDipakai);
-  localStorage.setItem(kunci("rinzeeKoleksi"),JSON.stringify(koleksi));
-  renderKoleksi();renderAll();
-  if(!$("spinPage").classList.contains("hidden"))bukaSpin(spinNow===SPIN_DATA.latar?"latar":"border");
-}
-resetHarian();
-setInterval(resetHarian,15000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)resetHarian()});
+// mulai langsung di halaman Spin
+go("fav",document.querySelector("nav button"));
 </script>
 </body></html>
