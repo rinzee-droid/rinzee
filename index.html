@@ -250,6 +250,7 @@ body:has(#page-home:not([style*="none"])) #btnCari{display:block}
 .cell .frame{inset:16px 8px 20px;font-size:24px}
 #btnReset{display:block;margin:0 auto 8px;border:0;border-radius:999px;padding:8px 14px;background:#dc2626;color:#fff;font-size:12px;font-weight:800}
 #btnReset[hidden]{display:none}
+#page-profile .profile.adaLatar{width:100%;margin:0;padding-bottom:16px;text-shadow:0 1px 6px #000}
 </style></head><body>
 <div id="login">
   <div class="loginLogo">R</div>
@@ -675,8 +676,9 @@ function terapkanAvatar(){
   ava.style.padding=b?"7px":"";
   ava.style.boxShadow=b?"0 0 24px rgba(250,204,21,.55)":"";
   ava.innerHTML=b?`<span style="width:100%;height:100%;border-radius:50%;background:#1e0b3d;display:flex;align-items:center;justify-content:center;overflow:hidden">${isi}</span>`:isi;
-  const p=$("page-profile");
+  const p=document.querySelector("#page-profile .profile");
   p.style.background=l?`linear-gradient(rgba(5,2,8,.2),rgba(5,2,8,.35)),${l.warna}`:"";
+  if(l)p.style.backgroundPosition="center,center 30%";
   p.classList.toggle("adaLatar",!!l);
 }
 function pasang(nama,jenis){
